@@ -1,5 +1,7 @@
 package com.lunch.order.controller;
 
+import com.lunch.delivery.model.PaymentMethod;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.CloseGroupForm;
 import com.lunch.order.model.GroupOrder;
 import com.lunch.order.model.GroupRoomForm;
@@ -25,9 +27,11 @@ import java.util.stream.Collectors;
 public class GroupOrderController {
 
     private final GroupOrderService groupOrderService;
+    private final PaymentService paymentService;
 
-    public GroupOrderController(GroupOrderService groupOrderService) {
+    public GroupOrderController(GroupOrderService groupOrderService, PaymentService paymentService) {
         this.groupOrderService = groupOrderService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping
@@ -66,6 +70,9 @@ public class GroupOrderController {
         if (!result.hasErrors()) {
             try {
                 Order order = groupOrderService.closeRoom(id, auth.getName(), form);
+                if (paymentService.requiresCardPayment(order.getId())) {
+                    return "redirect:/payment/" + order.getId();
+                }
                 redirectAttributes.addFlashAttribute("message",
                         "Збір закрито. Замовлення №" + order.getId() + " передано менеджеру прийому.");
                 return "redirect:/collector/rooms/" + id;
@@ -99,6 +106,9 @@ public class GroupOrderController {
         model.addAttribute("conflictCount", conflictCount);
         model.addAttribute("joinUrl", ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/join/" + group.getRoomCode()).toUriString());
+
+        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("payment", paymentService.findByOrderId(order.getId()).orElse(null));
         return order;
     }
 }

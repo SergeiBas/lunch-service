@@ -3,6 +3,8 @@ package com.lunch.order.service;
 import com.lunch.auth.model.User;
 import com.lunch.auth.repository.UserRepository;
 import com.lunch.auth.service.BonusService;
+import com.lunch.delivery.repository.PaymentRepository;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -19,12 +21,14 @@ public class OrderManagementService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final BonusService bonusService;
+    private final PaymentRepository paymentRepository;
 
     public OrderManagementService(OrderRepository orderRepository, UserRepository userRepository,
-                                  BonusService bonusService) {
+                                  BonusService bonusService, PaymentRepository paymentRepository) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.bonusService = bonusService;
+        this.paymentRepository = paymentRepository;
     }
 
     /** Усі замовлення, крім тих, що ще збираються в групових кімнатах. Нові зверху. */
@@ -55,6 +59,14 @@ public class OrderManagementService {
 
     @Transactional
     public Order accept(Long id) {
+        Order order = getOrder(id);
+        if (order.getStatus() == OrderStatus.NEW) {
+            paymentRepository.findByOrderId(id).ifPresent(payment -> {
+                if (payment.isAwaitingCardPayment()) {
+                    throw new IllegalStateException("Оплата карткою ще не надійшла");
+                }
+            });
+        }
         return changeStatus(id, OrderStatus.NEW, OrderStatus.ACCEPTED);
     }
 

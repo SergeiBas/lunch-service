@@ -16,9 +16,21 @@
                 </p>
             </div>
 
+            <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
+            <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
+
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
                     <p class="mb-1"><strong>Адреса доставки:</strong> <span th:text="${order.deliveryAddress}">адреса</span></p>
+                    <p class="mb-1" th:if="${payment != null}">
+                        <strong>Оплата:</strong> <span th:text="${payment.method.label}">Картка</span> —
+                        <span class="badge" th:classappend="${payment.status.name() == 'PAID'} ? 'text-bg-success'
+                                : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
+                              th:text="${payment.status.label}">Статус</span>
+                        <a class="btn btn-sm btn-success ms-2"
+                           th:if="${payment.awaitingCardPayment and order.status.name() == 'NEW'}"
+                           th:href="@{/payment/{id}(id=${order.id})}">Оплатити зараз</a>
+                    </p>
                     <p class="mb-1" th:if="${order.guestName != null}">
                         <strong>Контакт:</strong>
                         <span th:text="${order.guestName}">ім'я</span>,

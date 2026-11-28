@@ -19,9 +19,9 @@
 
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
-    <div class="alert alert-warning" th:if="${conflictCount > 0}">
-        ⚠ Є позиції, що містять алергени учасників: <strong th:text="${conflictCount}">1</strong>.
-        Перевірте їх перед підтвердженням.
+    <div class="alert alert-warning"
+         th:if="${order.status.name() == 'NEW' and payment != null and payment.awaitingCardPayment}">
+        Оплата карткою ще не надійшла: підтвердити замовлення можна після оплати.
     </div>
 
     <div class="card card-body mb-3">
@@ -41,6 +41,12 @@
             <span th:text="${order.guestEmail}">email</span>
         </p>
         <p class="mb-1"><strong>Адреса доставки:</strong> <span th:text="${order.deliveryAddress}">адреса</span></p>
+        <p class="mb-1" th:if="${payment != null}">
+            <strong>Оплата:</strong> <span th:text="${payment.method.label}">Картка</span> —
+            <span class="badge" th:classappend="${payment.status.name() == 'PAID'} ? 'text-bg-success'
+              : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
+                  th:text="${payment.status.label}">Статус</span>
+        </p>
         <p class="mb-0" th:if="${order.comment != null}">
             <strong>Коментар:</strong> <span th:text="${order.comment}">коментар</span>
         </p>
@@ -100,7 +106,8 @@
     <!-- Дії залежно від статусу -->
     <div class="d-flex gap-2" th:if="${order.status.name() == 'NEW'}">
         <form th:action="@{/manager/orders/{id}/accept(id=${order.id})}" method="post" class="m-0">
-            <button type="submit" class="btn btn-success">Підтвердити</button>
+            <button type="submit" class="btn btn-success"
+                    th:disabled="${payment != null and payment.awaitingCardPayment}">Підтвердити</button>
         </form>
         <form th:action="@{/manager/orders/{id}/reject(id=${order.id})}" method="post" class="m-0">
             <button type="submit" class="btn btn-outline-danger"

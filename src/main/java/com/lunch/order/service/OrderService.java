@@ -3,6 +3,7 @@ package com.lunch.order.service;
 import com.lunch.auth.model.User;
 import com.lunch.auth.repository.UserRepository;
 import com.lunch.auth.service.BonusService;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.CartLine;
 import com.lunch.order.model.CheckoutForm;
 import com.lunch.order.model.Order;
@@ -24,15 +25,17 @@ public class OrderService {
     private final CartService cartService;
     private final PriceCalculationService priceCalculationService;
     private final BonusService bonusService;
+    private final PaymentService paymentService;
 
     public OrderService(OrderRepository orderRepository, UserRepository userRepository,
                         CartService cartService, PriceCalculationService priceCalculationService,
-                        BonusService bonusService) {
+                        BonusService bonusService, PaymentService paymentService) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.cartService = cartService;
         this.priceCalculationService = priceCalculationService;
         this.bonusService = bonusService;
+        this.paymentService = paymentService;
     }
 
     /** Оформлює замовлення з поточного кошика. userEmail = null для гостя. */
@@ -80,6 +83,7 @@ public class OrderService {
         }
 
         Order saved = orderRepository.save(order);
+        paymentService.createPayment(saved, form.getPaymentMethod());
 
         if (user != null && price.getBonusUsed() > 0) {
             bonusService.changeBalance(user.getId(), -price.getBonusUsed(),

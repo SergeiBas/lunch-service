@@ -1,6 +1,8 @@
 package com.lunch.order.controller;
 
 import com.lunch.auth.service.ProfileService;
+import com.lunch.delivery.model.PaymentMethod;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.CartLine;
 import com.lunch.order.model.CheckoutForm;
 import com.lunch.order.model.Order;
@@ -26,20 +28,22 @@ import java.util.List;
 @RequestMapping("/cart")
 public class CartController {
 
-    private static final String LAST_ORDER_ATTR = "lastGuestOrderId";
+    public static final String LAST_ORDER_ATTR = "lastGuestOrderId";
 
     private final CartService cartService;
     private final OrderService orderService;
     private final PriceCalculationService priceCalculationService;
     private final ProfileService profileService;
+    private final PaymentService paymentService;
 
     public CartController(CartService cartService, OrderService orderService,
                           PriceCalculationService priceCalculationService,
-                          ProfileService profileService) {
+                          ProfileService profileService, PaymentService paymentService) {
         this.cartService = cartService;
         this.orderService = orderService;
         this.priceCalculationService = priceCalculationService;
         this.profileService = profileService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping
@@ -104,6 +108,9 @@ public class CartController {
                 if (guest) {
                     session.setAttribute(LAST_ORDER_ATTR, order.getId());
                 }
+                if (paymentService.requiresCardPayment(order.getId())) {
+                    return "redirect:/payment/" + order.getId();
+                }
                 return "redirect:/cart/confirmation/" + order.getId();
             } catch (DishUnavailableException e) {
                 result.reject("unavailable", e.getMessage());
@@ -119,6 +126,7 @@ public class CartController {
         String email = isLoggedIn(auth) ? auth.getName() : null;
         Order order = orderService.getOrderForViewer(id, email, session.getAttribute(LAST_ORDER_ATTR));
         model.addAttribute("order", order);
+        model.addAttribute("payment", paymentService.findByOrderId(id).orElse(null));
         return "cart/confirmation";
     }
 
@@ -140,6 +148,7 @@ public class CartController {
             int balance = profileService.getUser(auth.getName()).getBonusBalance();
             model.addAttribute("bonusBalance", balance);
             model.addAttribute("maxBonus", priceCalculationService.maxBonus(subtotal, balance));
+            model.addAttribute("paymentMethods", PaymentMethod.values());
         }
     }
 

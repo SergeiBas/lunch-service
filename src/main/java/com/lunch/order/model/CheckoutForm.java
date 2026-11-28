@@ -1,7 +1,9 @@
 package com.lunch.order.model;
 
+import com.lunch.delivery.model.PaymentMethod;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class CheckoutForm {
@@ -21,6 +23,9 @@ public class CheckoutForm {
     @Min(value = 0, message = "Кількість бонусів не може бути від'ємною")
     private Integer bonusToUse;
 
+    @NotNull(message = "Оберіть спосіб оплати")
+    private PaymentMethod paymentMethod = PaymentMethod.CARD;
+
     public String getGuestName() { return guestName; }
     public void setGuestName(String guestName) { this.guestName = guestName; }
     public String getGuestPhone() { return guestPhone; }
@@ -33,4 +38,6 @@ public class CheckoutForm {
     public void setComment(String comment) { this.comment = comment; }
     public Integer getBonusToUse() { return bonusToUse; }
     public void setBonusToUse(Integer bonusToUse) { this.bonusToUse = bonusToUse; }
+    public PaymentMethod getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(PaymentMethod paymentMethod) { this.paymentMethod = paymentMethod; }
 }

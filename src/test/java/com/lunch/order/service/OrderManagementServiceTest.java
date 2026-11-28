@@ -2,6 +2,11 @@ package com.lunch.order.service;
 
 import com.lunch.auth.repository.UserRepository;
 import com.lunch.auth.service.BonusService;
+import com.lunch.delivery.model.Payment;
+import com.lunch.delivery.model.PaymentMethod;
+import com.lunch.delivery.model.PaymentStatus;
+import com.lunch.delivery.repository.PaymentRepository;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -38,9 +43,12 @@ class OrderManagementServiceTest {
 
     private OrderManagementService service;
 
+    @Mock
+    private PaymentRepository paymentRepository;
+
     @BeforeEach
     void setUp() {
-        service = new OrderManagementService(orderRepository, userRepository, bonusService);
+        service = new OrderManagementService(orderRepository, userRepository, bonusService, paymentRepository);
     }
 
     private Order order(long id, OrderStatus status, Long userId, int bonusUsed) {
@@ -150,5 +158,48 @@ class OrderManagementServiceTest {
                 .thenReturn(Optional.of(order(3, OrderStatus.COLLECTING, null, 0)));
 
         assertThatThrownBy(() -> service.getOrder(3L)).isInstanceOf(NoSuchElementException.class);
+    }
+
+    private Payment payment(PaymentMethod method, PaymentStatus status) {
+        Payment p = new Payment();
+        p.setMethod(method);
+        p.setStatus(status);
+        return p;
+    }
+
+    @Test
+    void accept_isBlockedWhileCardPaymentIsNotPaid() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+        when(paymentRepository.findByOrderId(1L))
+                .thenReturn(Optional.of(payment(PaymentMethod.CARD, PaymentStatus.PENDING)));
+
+        assertThatThrownBy(() -> service.accept(1L)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.NEW);
+    }
+
+    @Test
+    void accept_allowsPaidCardOrder() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+        when(paymentRepository.findByOrderId(1L))
+                .thenReturn(Optional.of(payment(PaymentMethod.CARD, PaymentStatus.PAID)));
+
+        service.accept(1L);
+
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.ACCEPTED);
+    }
+
+    @Test
+    void accept_allowsCashOrderBeforePayment() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+        when(paymentRepository.findByOrderId(1L))
+                .thenReturn(Optional.of(payment(PaymentMethod.CASH, PaymentStatus.PENDING)));
+
+        service.accept(1L);
+
+        assertThat(o.getStatus()).isEqualTo(OrderStatus.ACCEPTED);
     }
 }

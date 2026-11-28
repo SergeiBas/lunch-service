@@ -2,6 +2,7 @@ package com.lunch.order.service;
 
 import com.lunch.auth.model.User;
 import com.lunch.auth.repository.UserRepository;
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.menu.model.Allergen;
 import com.lunch.menu.model.Dish;
 import com.lunch.menu.repository.AllergenRepository;
@@ -33,17 +34,19 @@ public class GroupOrderService {
     private final DishRepository dishRepository;
     private final AllergenRepository allergenRepository;
     private final PriceCalculationService priceCalculationService;
+    private final PaymentService paymentService;
 
     public GroupOrderService(GroupOrderRepository groupOrderRepository, OrderRepository orderRepository,
                              UserRepository userRepository, DishRepository dishRepository,
                              AllergenRepository allergenRepository,
-                             PriceCalculationService priceCalculationService) {
+                             PriceCalculationService priceCalculationService, PaymentService paymentService) {
         this.groupOrderRepository = groupOrderRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.dishRepository = dishRepository;
         this.allergenRepository = allergenRepository;
         this.priceCalculationService = priceCalculationService;
+        this.paymentService = paymentService;
     }
 
     // ---------- менеджер збору ----------
@@ -108,6 +111,7 @@ public class GroupOrderService {
 
         orderRepository.save(order);
         groupOrderRepository.save(group);
+        paymentService.createPayment(order, form.getPaymentMethod());
         return order;
     }
 

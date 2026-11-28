@@ -1,5 +1,6 @@
 package com.lunch.order.controller;
 
+import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderItem;
 import com.lunch.order.model.OrderStatus;
@@ -19,9 +20,11 @@ import java.util.List;
 public class OrderManagementController {
 
     private final OrderManagementService service;
+    private final PaymentService paymentService;
 
-    public OrderManagementController(OrderManagementService service) {
+    public OrderManagementController(OrderManagementService service, PaymentService paymentService) {
         this.service = service;
+        this.paymentService = paymentService;
     }
 
     @GetMapping
@@ -43,6 +46,7 @@ public class OrderManagementController {
         model.addAttribute("customer", service.getCustomer(order));
         model.addAttribute("isGroup", order.getGroupOrderId() != null);
         model.addAttribute("conflictCount", conflictCount);
+        model.addAttribute("payment", paymentService.findByOrderId(id).orElse(null));
         return "manager/order-detail";
     }
 
