@@ -82,15 +82,6 @@
         <div class="small text-muted mt-2">Групова знижка: від 5 порцій 5%, від 10 порцій 10%.</div>
     </div>
 
-    <div class="mb-3">
-        <label class="form-label d-block">Спосіб оплати</label>
-        <div class="form-check" th:each="m : ${paymentMethods}">
-            <input class="form-check-input" type="radio" th:field="*{paymentMethod}" th:value="${m}">
-            <label class="form-check-label" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
-        </div>
-        <div class="text-danger small" th:errors="*{paymentMethod}"></div>
-    </div>
-
     <!-- Закриття збору -->
     <div class="card" th:if="${group.open}">
         <div class="card-body">
@@ -109,12 +100,23 @@
                            th:classappend="${#fields.hasErrors('deliveryAddress')} ? 'is-invalid'">
                     <div class="invalid-feedback" th:errors="*{deliveryAddress}"></div>
                 </div>
+
                 <div class="mb-3">
                     <label class="form-label" for="comment">Коментар для кухні та кур'єра (необов'язково)</label>
                     <textarea id="comment" th:field="*{comment}" class="form-control" rows="2"
                               th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
                     <div class="invalid-feedback" th:errors="*{comment}"></div>
                 </div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Спосіб оплати</label>
+                    <div class="form-check" th:each="m : ${paymentMethods}">
+                        <input class="form-check-input" type="radio" th:field="*{paymentMethod}" th:value="${m}">
+                        <label class="form-check-label" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
+                    </div>
+                    <div class="text-danger small" th:errors="*{paymentMethod}"></div>
+                </div>
+
                 <button type="submit" class="btn btn-success">Закрити збір і передати замовлення</button>
             </form>
         </div>
@@ -124,6 +126,10 @@
         Збір закрито. Замовлення №<span th:text="${order.id}">1</span>,
         статус: <strong th:text="${order.status.label}">Нове</strong>,
         адреса: <span th:text="${order.deliveryAddress}">адреса</span>.
+        <span th:if="${payment != null}">
+        Оплата: <span th:text="${payment.method.label}">Картка</span> —
+        <span th:text="${payment.status.label}">Статус</span>.
+    </span>
         <a class="btn btn-sm btn-success ms-2" th:if="${payment != null and payment.awaitingCardPayment}"
            th:href="@{/payment/{id}(id=${order.id})}">Сплатити карткою</a>
     </div>

@@ -47,6 +47,11 @@
               : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
                   th:text="${payment.status.label}">Статус</span>
         </p>
+        <p class="mb-1" th:if="${delivery != null}">
+            <strong>Кур'єр:</strong> <span th:text="${courierName}">Ім'я</span>
+            <span class="text-muted small" th:if="${delivery.deliveredAt != null}"
+                  th:text="'(доставлено ' + ${delivery.deliveredAt} + ')'"></span>
+        </p>
         <p class="mb-0" th:if="${order.comment != null}">
             <strong>Коментар:</strong> <span th:text="${order.comment}">коментар</span>
         </p>
@@ -118,6 +123,21 @@
     <form th:if="${order.status.name() == 'ACCEPTED'}"
           th:action="@{/manager/orders/{id}/prepare(id=${order.id})}" method="post" class="m-0">
         <button type="submit" class="btn btn-primary">Передати на виконання</button>
+    </form>
+    <form th:if="${order.status.name() == 'PREPARING'}"
+          th:action="@{/manager/orders/{id}/assign(id=${order.id})}" method="post"
+          class="card card-body mt-3">
+        <label class="form-label" for="courierId">Кур'єр для доставки</label>
+        <div class="input-group">
+            <select id="courierId" name="courierId" class="form-select" required>
+                <option value="">— оберіть —</option>
+                <option th:each="c : ${couriers}" th:value="${c.id}"
+                        th:selected="${delivery != null and delivery.courierId == c.id}"
+                        th:text="${c.fullName + ' (' + c.email + ')'}">Кур'єр</option>
+            </select>
+            <button type="submit" class="btn btn-primary"
+                    th:text="${delivery == null} ? 'Призначити' : 'Змінити кур\'єра'">Призначити</button>
+        </div>
     </form>
 </section>
 </body>

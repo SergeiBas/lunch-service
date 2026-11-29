@@ -18,9 +18,9 @@ public class RoleBasedSuccessHandler implements AuthenticationSuccessHandler {
         String target = "/";
         for (GrantedAuthority authority : authentication.getAuthorities()) {
             switch (authority.getAuthority()) {
-                case "ROLE_ORDER_MANAGER" -> target = "/manager/test";
+                case "ROLE_ORDER_MANAGER" -> target = "/manager/orders";
                 case "ROLE_COLLECTOR_MANAGER" -> target = "/collector/rooms";
-                case "ROLE_COURIER" -> target = "/courier/test";
+                case "ROLE_COURIER" -> target = "/courier/deliveries";
                 default -> { }
             }
         }
