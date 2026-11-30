@@ -1,5 +1,6 @@
 package com.lunch.common.config;
 
+import com.lunch.notification.service.NotificationService;
 import com.lunch.order.service.Cart;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -31,13 +32,20 @@ public class GlobalModelAttributes {
     }
 
     private final Cart cart;
+    private final NotificationService notificationService;
 
-    public GlobalModelAttributes(Cart cart) {
+    public GlobalModelAttributes(Cart cart, NotificationService notificationService) {
         this.cart = cart;
+        this.notificationService = notificationService;
     }
 
     @ModelAttribute("cartCount")
     public int cartCount() {
         return cart.totalCount();
+    }
+
+    @ModelAttribute("unreadCount")
+    public long unreadCount(Authentication auth) {
+        return isLoggedIn(auth) ? notificationService.unreadCount(auth.getName()) : 0;
     }
 }

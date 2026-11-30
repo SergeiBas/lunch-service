@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Сповіщення — Готові обіди</title>
+</head>
+<body>
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="m-0">Сповіщення</h2>
+        <form th:action="@{/notifications/read-all}" method="post" class="m-0"
+              th:if="${unreadCount != null and unreadCount > 0}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Позначити всі прочитаними</button>
+        </form>
+    </div>
+
+    <p class="text-muted" th:if="${#lists.isEmpty(notifications)}">Сповіщень поки що немає.</p>
+
+    <div class="list-group" th:unless="${#lists.isEmpty(notifications)}">
+        <form th:each="n : ${notifications}" th:action="@{/notifications/{id}/open(id=${n.id})}"
+              method="post" class="m-0">
+            <button type="submit"
+                    class="list-group-item list-group-item-action text-start d-flex justify-content-between align-items-start gap-3"
+                    th:classappend="${!n.read} ? 'list-group-item-warning fw-semibold'">
+                <span>
+                    <span th:text="${n.message}">Текст</span>
+                    <span class="badge text-bg-primary ms-2" th:unless="${n.read}">нове</span>
+                </span>
+                <small class="text-muted text-nowrap" th:text="${n.createdAt}">дата</small>
+            </button>
+        </form>
+    </div>
+</section>
+</body>
+</html>

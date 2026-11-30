@@ -9,6 +9,7 @@ import com.lunch.delivery.model.Payment;
 import com.lunch.delivery.model.PaymentMethod;
 import com.lunch.delivery.model.PaymentStatus;
 import com.lunch.delivery.repository.DeliveryRepository;
+import com.lunch.notification.service.NotificationService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -45,15 +46,17 @@ public class DeliveryService {
     private final UserRepository userRepository;
     private final PaymentService paymentService;
     private final OrderService orderService;
+    private final NotificationService notificationService;
 
     public DeliveryService(DeliveryRepository deliveryRepository, OrderRepository orderRepository,
                            UserRepository userRepository, PaymentService paymentService,
-                           OrderService orderService) {
+                           OrderService orderService, NotificationService notificationService) {
         this.deliveryRepository = deliveryRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.paymentService = paymentService;
         this.orderService = orderService;
+        this.notificationService = notificationService;
     }
 
     // ---------- менеджер прийому ----------
@@ -89,7 +92,9 @@ public class DeliveryService {
         delivery.setOrder(order);
         delivery.setCourierId(courierId);
         delivery.setRouteOrder(nextRouteOrder(courierId, delivery));
-        return deliveryRepository.save(delivery);
+        Delivery saved = deliveryRepository.save(delivery);
+        notificationService.notifyCourierAssigned(order, courierId);
+        return saved;
     }
 
     // ---------- кур'єр ----------
@@ -110,6 +115,7 @@ public class DeliveryService {
         };
         order.setStatus(next);
         orderRepository.save(order);
+        notificationService.notifyStatusChange(order);
 
         if (next == OrderStatus.COMPLETED) {
             delivery.setDeliveredAt(LocalDateTime.now().format(DB_TIME));

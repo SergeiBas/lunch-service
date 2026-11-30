@@ -7,6 +7,7 @@ import com.lunch.delivery.model.PaymentMethod;
 import com.lunch.delivery.model.PaymentStatus;
 import com.lunch.delivery.repository.PaymentRepository;
 import com.lunch.delivery.service.PaymentService;
+import com.lunch.notification.service.NotificationService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -45,10 +46,13 @@ class OrderManagementServiceTest {
 
     @Mock
     private PaymentRepository paymentRepository;
+    @Mock
+    private NotificationService notificationService;
 
     @BeforeEach
     void setUp() {
-        service = new OrderManagementService(orderRepository, userRepository, bonusService, paymentRepository);
+        service = new OrderManagementService(orderRepository, userRepository, bonusService,
+                paymentRepository, notificationService);
     }
 
     private Order order(long id, OrderStatus status, Long userId, int bonusUsed) {
@@ -201,5 +205,37 @@ class OrderManagementServiceTest {
         service.accept(1L);
 
         assertThat(o.getStatus()).isEqualTo(OrderStatus.ACCEPTED);
+    }
+
+    @Test
+    void accept_notifiesCustomer() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+
+        service.accept(1L);
+
+        verify(notificationService).notifyStatusChange(o);
+    }
+
+    @Test
+    void reject_notifiesCustomer() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+
+        service.reject(1L);
+
+        verify(notificationService).notifyStatusChange(o);
+    }
+
+    @Test
+    void accept_doesNotNotifyWhenBlockedByUnpaidCard() {
+        Order o = order(1, OrderStatus.NEW, null, 0);
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(o));
+        when(paymentRepository.findByOrderId(1L))
+                .thenReturn(Optional.of(payment(PaymentMethod.CARD, PaymentStatus.PENDING)));
+
+        assertThatThrownBy(() -> service.accept(1L)).isInstanceOf(IllegalStateException.class);
+
+        verify(notificationService, never()).notifyStatusChange(any());
     }
 }

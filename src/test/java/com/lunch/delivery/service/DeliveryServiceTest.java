@@ -5,6 +5,7 @@ import com.lunch.auth.model.User;
 import com.lunch.auth.repository.UserRepository;
 import com.lunch.delivery.model.Delivery;
 import com.lunch.delivery.repository.DeliveryRepository;
+import com.lunch.notification.service.NotificationService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -24,9 +25,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DeliveryServiceTest {
@@ -43,13 +42,15 @@ class DeliveryServiceTest {
     private PaymentService paymentService;
     @Mock
     private OrderService orderService;
+    @Mock
+    private NotificationService notificationService;
 
     private DeliveryService service;
 
     @BeforeEach
     void setUp() {
         service = new DeliveryService(deliveryRepository, orderRepository, userRepository,
-                paymentService, orderService);
+                paymentService, orderService, notificationService);
     }
 
     // ---------- допоміжні методи ----------
@@ -94,6 +95,7 @@ class DeliveryServiceTest {
         assertThat(d.getCourierId()).isEqualTo(7L);
         assertThat(d.getOrder()).isSameAs(o);
         assertThat(d.getRouteOrder()).isEqualTo(1);
+        verify(notificationService).notifyCourierAssigned(o, 7L);
     }
 
     @Test
@@ -168,6 +170,7 @@ class DeliveryServiceTest {
         assertThat(d.getDeliveredAt()).isNotNull();
         verify(paymentService).markPaidOnDelivery(10L);
         verify(orderService).awardBonuses(10L);
+        verify(notificationService, times(3)).notifyStatusChange(o);
     }
 
     @Test

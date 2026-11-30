@@ -5,6 +5,7 @@ import com.lunch.auth.repository.UserRepository;
 import com.lunch.auth.service.BonusService;
 import com.lunch.delivery.repository.PaymentRepository;
 import com.lunch.delivery.service.PaymentService;
+import com.lunch.notification.service.NotificationService;
 import com.lunch.order.model.Order;
 import com.lunch.order.model.OrderStatus;
 import com.lunch.order.repository.OrderRepository;
@@ -22,13 +23,15 @@ public class OrderManagementService {
     private final UserRepository userRepository;
     private final BonusService bonusService;
     private final PaymentRepository paymentRepository;
+    private final NotificationService notificationService;
 
     public OrderManagementService(OrderRepository orderRepository, UserRepository userRepository,
-                                  BonusService bonusService, PaymentRepository paymentRepository) {
+                                  BonusService bonusService, PaymentRepository paymentRepository, NotificationService notificationService) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.bonusService = bonusService;
         this.paymentRepository = paymentRepository;
+        this.notificationService = notificationService;
     }
 
     /** Усі замовлення, крім тих, що ще збираються в групових кімнатах. Нові зверху. */
@@ -95,6 +98,7 @@ public class OrderManagementService {
         }
         order.setStatus(target);
         orderRepository.save(order);
+        notificationService.notifyStatusChange(order);
         return order;
     }
 }
