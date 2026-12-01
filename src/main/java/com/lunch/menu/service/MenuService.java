@@ -12,9 +12,7 @@ import com.lunch.menu.repository.DishRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,6 +47,7 @@ public class MenuService {
                         .noneMatch(a -> excluded.contains(a.getId())))
                 .filter(d -> filter.getDiet() == null || filter.getDiet().isBlank()
                         || d.getDietLabelList().contains(filter.getDiet()))
+                .filter(d -> filter.getQ() == null || filter.getQ().isBlank() || matchesQuery(d, filter.getQ()))
                 .filter(d -> !filter.isFavoritesOnly() || email == null
                         || favoriteIds.contains(d.getId()))
                 .sorted(Comparator.comparing((Dish d) -> d.getCategory().getId())
@@ -93,5 +92,41 @@ public class MenuService {
             user.getFavoriteDishes().add(dish);
         }
         userRepository.save(user);
+    }
+
+    /** Для кожної страви з алергеном клієнта повертає назви цих алергенів. Для гостя порожньо. */
+    @Transactional(readOnly = true)
+    public Map<Long, List<String>> getAllergenConflicts(List<Dish> dishes, String email) {
+        if (email == null) {
+            return Map.of();
+        }
+        Set<Long> mine = userRepository.findByEmail(email)
+                .map(u -> u.getAllergens().stream().map(Allergen::getId).collect(Collectors.toSet()))
+                .orElse(Set.of());
+        if (mine.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<String>> result = new HashMap<>();
+        for (Dish dish : dishes) {
+            List<String> names = dish.getAllergens().stream()
+                    .filter(a -> mine.contains(a.getId()))
+                    .map(Allergen::getName)
+                    .sorted()
+                    .toList();
+            if (!names.isEmpty()) {
+                result.put(dish.getId(), names);
+            }
+        }
+        return result;
+    }
+
+    private boolean matchesQuery(Dish dish, String query) {
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        return contains(dish.getName(), q) || contains(dish.getDescription(), q)
+                || contains(dish.getComposition(), q);
+    }
+
+    private boolean contains(String value, String q) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(q);
     }
 }

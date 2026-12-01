@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="col" th:fragment="card(d, addAction, favoriteIds, conflicts)">
+    <div class="card dish-card h-100"
+         th:data-name="${d.name}"
+         th:data-description="${d.description}"
+         th:data-composition="${d.composition}"
+         th:data-price="${d.price}"
+         th:data-category="${d.category.name}"
+         th:data-image="${d.imageUrl}"
+         th:data-labels="${#strings.listJoin(d.dietLabelList, ', ')}"
+         th:data-allergens="${#strings.listJoin(d.allergenNames, ', ')}"
+         th:data-conflicts="${conflicts.get(d.id) != null} ? ${#strings.listJoin(conflicts.get(d.id), ', ')} : ''"
+         th:data-add-action="${addAction}">
+
+        <div class="dish-photo" data-bs-toggle="modal" data-bs-target="#dishModal" role="button" tabindex="0">
+            <img th:if="${d.imageUrl != null}" th:src="@{${d.imageUrl}}" th:alt="${d.name}"
+                 loading="lazy" onerror="this.remove()">
+            <span class="dish-tag" th:if="${!#lists.isEmpty(d.dietLabelList)}"
+                  th:text="${d.dietLabelList[0]}">мітка</span>
+        </div>
+
+        <form class="dish-fav" th:if="${currentUser != null}"
+              th:action="@{/favorites/{id}/toggle(id=${d.id})}" method="post">
+            <button type="submit"
+                    th:title="${favoriteIds.contains(d.id)} ? 'Прибрати з улюблених' : 'Додати в улюблені'"
+                    th:text="${favoriteIds.contains(d.id)} ? '♥' : '♡'">♡</button>
+        </form>
+
+        <div class="card-body d-flex flex-column gap-2">
+            <button type="button" class="dish-title" data-bs-toggle="modal" data-bs-target="#dishModal"
+                    th:text="${d.name}">Назва</button>
+            <p class="dish-desc mb-0" th:text="${d.description}">Опис</p>
+
+            <div class="dish-warn" th:if="${conflicts.get(d.id) != null}">
+                ⚠ Містить ваш алерген: <span th:text="${#strings.listJoin(conflicts.get(d.id), ', ')}">Лактоза</span>
+            </div>
+
+            <div class="mt-auto d-flex justify-content-between align-items-center pt-2">
+                <span class="dish-price"><span th:text="${#numbers.formatDecimal(d.price, 1, 0)}">95</span> грн</span>
+                <form th:action="${addAction}" method="post" class="m-0">
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-add">+ Додати</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

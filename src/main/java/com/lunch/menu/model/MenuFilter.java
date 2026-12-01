@@ -11,6 +11,7 @@ public class MenuFilter {
     private List<Long> excludeAllergenIds = new ArrayList<>();
     private String diet;
     private boolean favoritesOnly;
+    private String q;
 
     public Long getCategoryId() { return categoryId; }
     public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
@@ -24,4 +25,6 @@ public class MenuFilter {
     public void setDiet(String diet) { this.diet = diet; }
     public boolean isFavoritesOnly() { return favoritesOnly; }
     public void setFavoritesOnly(boolean favoritesOnly) { this.favoritesOnly = favoritesOnly; }
+    public String getQ() { return q; }
+    public void setQ(String q) { this.q = q; }
 }

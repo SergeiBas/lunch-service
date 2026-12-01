@@ -4,88 +4,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:replace="${title}">Готові обіди для офісу</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    <title th:replace="${title}">ОбідСервіс</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-<!-- Шапка -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-success">
-    <div class="container">
-        <a class="navbar-brand" th:href="@{/}">🍱 Готові обіди</a>
+<header class="ol-navbar">
+    <nav class="navbar navbar-expand-lg container py-2">
+        <a class="ol-brand" th:href="@{${homeUrl}}">
+            <span class="ol-brand-name">ОбідСервіс</span>
+            <span class="ol-brand-sub">lunchservice</span>
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#mainNav" aria-controls="mainNav"
-                aria-expanded="false" aria-label="Меню">
+                data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Меню">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/menu}">Меню</a>
+            <ul class="navbar-nav ol-nav me-auto">
+                <li class="nav-item" th:if="${userRole == null or userRole == 'CLIENT'}">
+                    <a class="nav-link" th:href="@{/menu}"
+                       th:classappend="${#strings.startsWith(currentPath, '/menu')} ? 'active'">Меню</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == null or userRole == 'CLIENT'}">
-                    <a class="nav-link" th:href="@{/cart}">Кошик
-                        <span class="badge rounded-pill text-bg-light"
-                              th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}">0</span>
-                    </a>
-                </li>
-                <li class="nav-item" th:if="${currentUser != null}">
-                    <a class="nav-link" th:href="@{/profile}">Профіль</a>
+                    <a class="nav-link" th:href="@{/join}"
+                       th:classappend="${#strings.startsWith(currentPath, '/join')} ? 'active'">Приєднатися до групи</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == 'CLIENT'}">
-                    <a class="nav-link" th:href="@{/orders}">Мої замовлення</a>
+                    <a class="nav-link" th:href="@{/orders}"
+                       th:classappend="${#strings.startsWith(currentPath, '/orders')} ? 'active'">Мої замовлення</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == 'COLLECTOR_MANAGER'}">
-                    <a class="nav-link" th:href="@{/collector/rooms}">Групові замовлення</a>
+                    <a class="nav-link" th:href="@{/collector/rooms}"
+                       th:classappend="${#strings.startsWith(currentPath, '/collector')} ? 'active'">Групові замовлення</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == 'ORDER_MANAGER'}">
-                    <a class="nav-link" th:href="@{/manager/orders}">Замовлення</a>
+                    <a class="nav-link" th:href="@{/manager/orders}"
+                       th:classappend="${#strings.startsWith(currentPath, '/manager/orders')} ? 'active'">Замовлення</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == 'ORDER_MANAGER'}">
-                    <a class="nav-link" th:href="@{/manager/menu}">Керування меню</a>
-                </li>
-                <li class="nav-item" th:if="${userRole == null or userRole == 'CLIENT'}">
-                    <a class="nav-link" th:href="@{/join}">Приєднатися до групи</a>
+                    <a class="nav-link" th:href="@{/manager/menu}"
+                       th:classappend="${#strings.startsWith(currentPath, '/manager/menu')} ? 'active'">Меню</a>
                 </li>
                 <li class="nav-item" th:if="${userRole == 'COURIER'}">
-                    <a class="nav-link" th:href="@{/courier/deliveries}">Мої доставки</a>
+                    <a class="nav-link" th:href="@{/courier/deliveries}"
+                       th:classappend="${#strings.startsWith(currentPath, '/courier')} ? 'active'">Мої доставки</a>
+                </li>
+                <li class="nav-item" th:if="${currentUser != null}">
+                    <a class="nav-link" th:href="@{/profile}"
+                       th:classappend="${#strings.startsWith(currentPath, '/profile')} ? 'active'">Профіль</a>
                 </li>
             </ul>
 
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <a class="ol-cart" th:if="${userRole == null or userRole == 'CLIENT'}" th:href="@{/cart}">
+                    Кошик
+                    <span class="ol-count" th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}">2</span>
+                </a>
+
                 <th:block th:if="${currentUser == null}">
-                    <a class="btn btn-outline-light btn-sm" th:href="@{/login}">Увійти</a>
-                    <a class="btn btn-light btn-sm" th:href="@{/register}">Реєстрація</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/login}">Увійти</a>
+                    <a class="btn btn-primary" th:href="@{/register}">Реєстрація</a>
                 </th:block>
+
                 <th:block th:if="${currentUser != null}">
-                    <a class="btn btn-outline-light btn-sm" th:href="@{/notifications}" title="Сповіщення">
+                    <a class="ol-bell" th:href="@{/notifications}" aria-label="Сповіщення">
                         🔔
-                        <span class="badge rounded-pill text-bg-danger ms-1"
-                              th:if="${unreadCount != null and unreadCount > 0}"
-                              th:text="${unreadCount > 99 ? '99+' : unreadCount}">0</span>
+                        <span class="ol-count ol-count-alert" th:if="${unreadCount != null and unreadCount > 0}"
+                              th:text="${unreadCount > 99 ? '99+' : unreadCount}">1</span>
                     </a>
-                    <span class="navbar-text text-white small" th:text="${currentUser}">user</span>
+                    <span class="small text-muted d-none d-xl-inline" th:text="${currentUser}">user</span>
                     <form th:action="@{/logout}" method="post" class="m-0">
-                        <button type="submit" class="btn btn-outline-light btn-sm">Вийти</button>
+                        <button type="submit" class="btn btn-outline-secondary">Вийти</button>
                     </form>
                 </th:block>
             </div>
         </div>
-    </div>
-</nav>
+    </nav>
+</header>
 
-<!-- Вміст сторінки -->
-<main class="container flex-grow-1 py-4">
+<main class="container flex-grow-1 ol-main">
     <th:block th:replace="${content}"></th:block>
 </main>
 
-<!-- Підвал -->
-<footer class="bg-light border-top py-3 mt-auto">
-    <div class="container text-center text-muted small">
-        © 2026 Готові обіди для офісу
+<footer class="ol-footer">
+    <div class="container d-flex flex-wrap justify-content-between gap-2 small text-muted">
+        <span>© 2026 ОбідСервіс. З турботою про вашу обідню перерву.</span>
+        <span>Навчальний прототип · без реальних оплат</span>
     </div>
 </footer>
 

@@ -2,109 +2,132 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
 <head>
-    <title>Меню — Готові обіди</title>
+    <title>Меню — ОбідСервіс</title>
 </head>
 <body>
 <section>
-    <h2 class="mb-4">Меню</h2>
+    <h1>Що сьогодні на обід?</h1>
+    <p class="fs-5 text-muted mb-4">Свіже меню щодня. Обирайте своє, про решту подбаємо ми.</p>
+
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
 
-    <!-- Фільтри -->
-    <form th:action="@{/menu}" th:object="${filter}" method="get" class="card card-body mb-4">
-        <div class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label" for="categoryId">Категорія</label>
-                <select id="categoryId" th:field="*{categoryId}" class="form-select">
-                    <option value="">Усі</option>
-                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Категорія</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="minPrice">Ціна від</label>
-                <input type="number" id="minPrice" th:field="*{minPrice}" class="form-control" min="0" step="1">
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="maxPrice">Ціна до</label>
-                <input type="number" id="maxPrice" th:field="*{maxPrice}" class="form-control" min="0" step="1">
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="diet">Дієтична мітка</label>
-                <select id="diet" th:field="*{diet}" class="form-select">
-                    <option value="">Будь-яка</option>
-                    <option th:each="l : ${dietLabels}" th:value="${l}" th:text="${l}">мітка</option>
-                </select>
-            </div>
+    <!--/*@thymesVar id="filter" type="com.lunch.menu.model.MenuFilter"*/-->
+    <form th:action="@{/menu}" method="get" class="mb-4">
+        <!-- Категорії -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <th:block>
+                <input type="radio" class="btn-check" name="categoryId" id="cat-all" value=""
+                       th:checked="${filter.categoryId == null}" onchange="this.form.submit()">
+                <label class="chip" for="cat-all">Усі страви</label>
+            </th:block>
+            <th:block th:each="c : ${categories}">
+                <input type="radio" class="btn-check" name="categoryId" th:id="'cat-' + ${c.id}"
+                       th:value="${c.id}" th:checked="${filter.categoryId == c.id}"
+                       onchange="this.form.submit()">
+                <label class="chip" th:for="'cat-' + ${c.id}" th:text="${c.name}">Категорія</label>
+            </th:block>
+        </div>
 
-            <div class="col-12">
-                <label class="form-label d-block">Без алергенів</label>
-                <div class="form-check form-check-inline" th:each="a : ${allergens}">
-                    <input class="form-check-input" type="checkbox"
-                           th:field="*{excludeAllergenIds}" th:value="${a.id}">
-                    <label class="form-check-label"
-                           th:for="${#ids.prev('excludeAllergenIds')}" th:text="${a.name}">Алерген</label>
+        <!-- Пошук і фільтри -->
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="search" name="q" th:value="${filter.q}" class="form-control"
+                   style="max-width: 320px" placeholder="Знайти улюблену страву" aria-label="Пошук">
+
+            <select name="diet" class="form-select" style="max-width: 200px" aria-label="Дієта">
+                <option value="">Будь-яка дієта</option>
+                <option th:each="l : ${dietLabels}" th:value="${l}" th:text="${l}"
+                        th:selected="${filter.diet == l}">мітка</option>
+            </select>
+
+            <div class="dropdown">
+                <button class="chip dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside" aria-expanded="false">
+                    Без алергенів
+                    <span class="badge text-bg-primary"
+                          th:if="${filter.excludeAllergenIds != null and !#lists.isEmpty(filter.excludeAllergenIds)}"
+                          th:text="${#lists.size(filter.excludeAllergenIds)}">1</span>
+                </button>
+                <div class="dropdown-menu p-3">
+                    <div class="form-check" th:each="a : ${allergens}">
+                        <input class="form-check-input" type="checkbox" name="excludeAllergenIds"
+                               th:id="'al-' + ${a.id}" th:value="${a.id}"
+                               th:checked="${filter.excludeAllergenIds != null and #lists.contains(filter.excludeAllergenIds, a.id)}">
+                        <label class="form-check-label" th:for="'al-' + ${a.id}" th:text="${a.name}">Алерген</label>
+                    </div>
                 </div>
             </div>
 
-            <div class="col-12 d-flex flex-wrap align-items-center gap-3">
-                <div class="form-check" th:if="${currentUser != null}">
-                    <input class="form-check-input" type="checkbox" id="favoritesOnly"
-                           th:field="*{favoritesOnly}">
-                    <label class="form-check-label" for="favoritesOnly">Лише улюблені</label>
-                </div>
-                <button type="submit" class="btn btn-success">Застосувати</button>
-                <a class="btn btn-outline-secondary" th:href="@{/menu}">Скинути</a>
+            <input type="number" name="minPrice" th:value="${filter.minPrice}" class="form-control"
+                   style="max-width: 120px" min="0" placeholder="Ціна від" aria-label="Ціна від">
+            <input type="number" name="maxPrice" th:value="${filter.maxPrice}" class="form-control"
+                   style="max-width: 120px" min="0" placeholder="Ціна до" aria-label="Ціна до">
+
+            <div class="form-check ms-1" th:if="${currentUser != null}">
+                <input class="form-check-input" type="checkbox" id="favoritesOnly" name="favoritesOnly"
+                       value="true" th:checked="${filter.favoritesOnly}">
+                <label class="form-check-label" for="favoritesOnly">Лише улюблені</label>
             </div>
+
+            <button type="submit" class="btn btn-primary">Застосувати</button>
+            <a class="btn btn-outline-secondary" th:href="@{/menu}">Скинути</a>
+            <span class="text-muted ms-auto">Знайдено: <strong th:text="${#lists.size(dishes)}">0</strong></span>
         </div>
     </form>
 
-    <p class="text-muted" th:if="${#lists.isEmpty(dishes)}">
-        За вибраними фільтрами страв не знайдено.
-    </p>
+    <p class="text-muted" th:if="${#lists.isEmpty(dishes)}">За вибраними фільтрами страв не знайдено.</p>
 
-    <!-- Картки страв -->
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        <div class="col" th:each="d : ${dishes}">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <span class="badge text-bg-secondary mb-2" th:text="${d.category.name}">Категорія</span>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+        <th:block th:each="d : ${dishes}">
+            <div th:replace="~{fragments/dish :: card(${d}, @{/cart/add/{id}(id=${d.id})}, ${favoriteIds}, ${conflicts})}"></div>
+        </th:block>
+    </div>
 
-                        <form th:if="${currentUser != null}"
-                              th:action="@{/favorites/{id}/toggle(id=${d.id})}" method="post" class="m-0">
-                            <button type="submit" class="btn btn-sm btn-link text-danger p-0 fs-4"
-                                    th:title="${favoriteIds.contains(d.id)} ? 'Прибрати з улюблених' : 'Додати в улюблені'"
-                                    th:text="${favoriteIds.contains(d.id)} ? '♥' : '♡'">♡</button>
-                        </form>
+    <!-- Модальне вікно страви -->
+    <div class="modal fade" id="dishModal" tabindex="-1" aria-labelledby="dm-name" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="row g-0">
+                    <div class="col-md-6 dish-modal-photo">
+                        <img id="dm-img" alt="" class="d-none">
                     </div>
+                    <div class="col-md-6 p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <span id="dm-category" class="small fw-semibold text-uppercase" style="color: var(--ol-primary)"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+                        </div>
+                        <h2 id="dm-name" class="h3 mt-2"></h2>
+                        <p id="dm-desc" class="text-muted"></p>
+                        <div id="dm-labels" class="d-flex flex-wrap gap-1 mb-3"></div>
 
-                    <h5 class="card-title" th:text="${d.name}">Назва</h5>
-                    <p class="card-text mb-1" th:text="${d.description}">Опис</p>
-                    <p class="text-muted small mb-2">
-                        <strong>Склад:</strong> <span th:text="${d.composition}">склад</span>
-                    </p>
+                        <h3 class="h6">Що всередині</h3>
+                        <p id="dm-comp" class="small text-muted"></p>
 
-                    <div class="mb-2">
-                        <span class="badge text-bg-success me-1" th:each="l : ${d.dietLabelList}" th:text="${l}">мітка</span>
-                    </div>
-                    <div class="mb-3" th:if="${!#sets.isEmpty(d.allergens)}">
-                        <span class="small text-muted">Алергени:</span>
-                        <span class="badge text-bg-warning me-1" th:each="a : ${d.allergens}" th:text="${a.name}">алерген</span>
-                    </div>
+                        <div id="dm-allergens-box" class="dish-warn mb-2 d-none">
+                            Алергени: <span id="dm-allergens"></span>
+                        </div>
+                        <div id="dm-conflicts-box" class="alert alert-danger py-2 d-none">
+                            ⚠ Містить ваш алерген: <strong id="dm-conflicts"></strong>
+                        </div>
 
-                    <div class="mt-auto d-flex justify-content-between align-items-center">
-                        <span class="fs-5 fw-semibold">
-                            <span th:text="${#numbers.formatDecimal(d.price, 1, 2)}">0.00</span> грн
-                        </span>
-                        <form th:action="@{/cart/add/{id}(id=${d.id})}" method="post" class="m-0">
-                            <input type="hidden" name="quantity" value="1">
-                            <button type="submit" class="btn btn-success btn-sm">У кошик</button>
+                        <form id="dm-form" method="post" th:action="@{/cart/add/0}" class="mt-auto pt-3">
+                            <input type="hidden" name="quantity" id="dm-qty" value="1">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="qty">
+                                    <button type="button" id="dm-minus" aria-label="Менше">−</button>
+                                    <span id="dm-qty-label">1</span>
+                                    <button type="button" id="dm-plus" aria-label="Більше">+</button>
+                                </div>
+                                <button type="submit" id="dm-submit" class="btn btn-primary flex-grow-1">Додати до кошика</button>
+                            </div>
                         </form>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <script th:src="@{/js/menu.js}" defer></script>
 </section>
 </body>
 </html>

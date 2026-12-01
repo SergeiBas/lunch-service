@@ -2,14 +2,84 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
 <head>
-    <title>Головна — Готові обіди</title>
+    <title>ОбідСервіс — смачні обіди в офіс</title>
 </head>
 <body>
 <section>
-    <div class="p-4 p-md-5 mb-4 bg-light rounded-3">
-        <h1 class="display-6">Готові обіди для вашого офісу</h1>
-        <p class="lead">Замовляйте страви для себе або для всієї команди. Доставимо вчасно.</p>
-        <a class="btn btn-success btn-lg" th:href="@{/menu}">Переглянути меню</a>
+    <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+            <span class="hero-pill"><span class="dot"></span> Свіже щодня · доставка в офіс</span>
+            <h1 class="hero-title mt-4">Смачні обіди — просто в офіс</h1>
+            <p class="fs-5 fw-medium mt-3 mb-2">Менше думок про їжу. Більше часу на себе.</p>
+            <p class="text-muted">Готуємо зі свіжих продуктів і привозимо до вашої обідньої перерви.
+                Для вас або для всієї команди.</p>
+
+            <div class="d-flex flex-wrap gap-3 mt-4">
+                <a class="btn btn-primary btn-lg" th:if="${userRole == 'ORDER_MANAGER'}"
+                   th:href="@{/manager/orders}">Перейти до замовлень →</a>
+                <a class="btn btn-primary btn-lg" th:if="${userRole == 'COURIER'}"
+                   th:href="@{/courier/deliveries}">Мої доставки →</a>
+                <a class="btn btn-primary btn-lg"
+                   th:if="${userRole == null or userRole == 'CLIENT' or userRole == 'COLLECTOR_MANAGER'}"
+                   th:href="@{/menu}">Переглянути меню →</a>
+                <a class="btn btn-outline-secondary btn-lg" th:if="${userRole == 'COLLECTOR_MANAGER'}"
+                   th:href="@{/collector/rooms}">Створити групове замовлення</a>
+                <a class="btn btn-outline-secondary btn-lg" th:if="${userRole == null or userRole == 'CLIENT'}"
+                   th:href="@{/join}">Приєднатися до групи</a>
+            </div>
+
+            <ul class="hero-facts">
+                <li th:if="${minPrice != null}">Від <span th:text="${#numbers.formatDecimal(minPrice, 1, 0)}">95</span> грн за страву</li>
+                <li>Доставка безкоштовна</li>
+                <li>Без підписок</li>
+            </ul>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="hero-media">
+                <img th:src="@{/images/hero.jpg}" alt="Обід з лососем" onerror="this.remove()">
+                <span class="hero-badge">Вибір шефа сьогодні</span>
+                <div class="hero-card" th:if="${featured != null}">
+                    <div>
+                        <div class="fw-semibold">Ваш обід уже майже тут</div>
+                        <div class="small text-muted" th:text="${featured.name}">Лосось</div>
+                    </div>
+                    <div class="price"><span th:text="${#numbers.formatDecimal(featured.price, 1, 0)}">240</span> грн</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="band mt-5">
+        <strong class="fs-5">Разом смачніше.</strong>
+        <span class="band-text">Одне посилання, вибір кожного: одна доставка для всього офісу.</span>
+        <a th:if="${userRole == 'COLLECTOR_MANAGER'}" th:href="@{/collector/rooms}">Спробувати ↗</a>
+        <a th:if="${userRole == null or userRole == 'CLIENT'}" th:href="@{/join}">Спробувати ↗</a>
+    </div>
+
+    <h2 class="mt-5 mb-4">Хороший обід. Продуманий до дрібниць.</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="feature">
+                <div class="num">01</div>
+                <h3 class="h5 mt-2">Свіжо, а не з учора</h3>
+                <p class="text-muted mb-0">Готуємо щоранку зі свіжих продуктів. Без заморожених напівфабрикатів.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature">
+                <div class="num">02</div>
+                <h3 class="h5 mt-2">Швидко до вашої перерви</h3>
+                <p class="text-muted mb-0">Оформіть замовлення, а кур'єр привезе обід просто до дверей офісу.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature">
+                <div class="num">03</div>
+                <h3 class="h5 mt-2">Одна команда: одне замовлення</h3>
+                <p class="text-muted mb-0">Кожен обирає своє, а ми привозимо все разом. Зручно і без плутанини.</p>
+            </div>
+        </div>
     </div>
 </section>
 </body>

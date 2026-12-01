@@ -16,10 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -211,5 +208,44 @@ class MenuServiceTest {
         assertThat(user.getFavoriteDishes()).isEmpty();
 
         verify(userRepository, times(2)).save(any(User.class));
+    }
+
+    @Test
+    void getMenu_searchIgnoresCaseAndLooksInNameDescriptionAndComposition() {
+        greek.setDescription("Овочі з фетою");
+        borscht.setComposition("Буряк, сметана");
+
+        MenuFilter byName = new MenuFilter();
+        byName.setQ("  broth ");
+        assertThat(names(menuService.getMenu(byName, null))).containsExactly("Broth");
+
+        MenuFilter byDescription = new MenuFilter();
+        byDescription.setQ("ФЕТОЮ");
+        assertThat(names(menuService.getMenu(byDescription, null))).containsExactly("Greek");
+
+        MenuFilter byComposition = new MenuFilter();
+        byComposition.setQ("буряк");
+        assertThat(names(menuService.getMenu(byComposition, null))).containsExactly("Borscht");
+    }
+
+    @Test
+    void getAllergenConflicts_listsOnlyAllergensOfCurrentUser() {
+        User user = new User();
+        user.setAllergens(new HashSet<>(Set.of(lactose)));
+        when(userRepository.findByEmail("anna@test.com")).thenReturn(Optional.of(user));
+
+        Map<Long, List<String>> result = menuService.getAllergenConflicts(
+                List.of(borscht, broth, greek, vegSalad), "anna@test.com");
+
+        assertThat(result).containsOnlyKeys(1L, 3L);
+        assertThat(result.get(1L)).containsExactly("Lactose");
+    }
+
+    @Test
+    void getAllergenConflicts_isEmptyForGuestAndForUserWithoutAllergens() {
+        assertThat(menuService.getAllergenConflicts(List.of(borscht), null)).isEmpty();
+
+        when(userRepository.findByEmail("anna@test.com")).thenReturn(Optional.of(new User()));
+        assertThat(menuService.getAllergenConflicts(List.of(borscht), "anna@test.com")).isEmpty();
     }
 }

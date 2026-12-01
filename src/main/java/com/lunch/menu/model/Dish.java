@@ -79,6 +79,10 @@ public class Dish {
     public Set<Allergen> getAllergens() { return allergens; }
     public void setAllergens(Set<Allergen> allergens) { this.allergens = allergens; }
 
+    public List<String> getAllergenNames() {
+        return allergens.stream().map(Allergen::getName).sorted().toList();
+    }
+
     // потрібно для Set<Dish> в улюблених користувача
     @Override
     public boolean equals(Object o) {
