@@ -6,59 +6,85 @@
 </head>
 <body>
 <section>
-    <h2 class="mb-4">Кошик</h2>
+    <a class="small" th:href="@{/menu}">← Повернутися до меню</a>
+    <h1 class="mt-2">Ваш кошик</h1>
+    <div th:replace="~{fragments/steps :: steps(1)}"></div>
 
-    <div class="text-center py-5" th:if="${#lists.isEmpty(lines)}">
-        <p class="text-muted fs-5">Кошик порожній.</p>
-        <a class="btn btn-success" th:href="@{/menu}">До меню</a>
+    <div class="card" th:if="${#lists.isEmpty(lines)}">
+        <div class="card-body text-center py-5">
+            <div class="display-5 mb-2">🧺</div>
+            <p class="fs-5 text-muted">Кошик порожній.</p>
+            <a class="btn btn-primary" th:href="@{/menu}">До меню</a>
+        </div>
     </div>
 
-    <th:block th:unless="${#lists.isEmpty(lines)}">
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                <tr>
-                    <th>Страва</th>
-                    <th class="text-end">Ціна</th>
-                    <th style="width: 200px">Кількість</th>
-                    <th class="text-end">Сума</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="l : ${lines}">
-                    <td th:text="${l.dish.name}">Назва</td>
-                    <td class="text-end" th:text="${#numbers.formatDecimal(l.dish.price, 1, 2)}">0.00</td>
-                    <td>
-                        <form th:action="@{/cart/update/{id}(id=${l.dish.id})}" method="post" class="d-flex gap-2">
-                            <input type="number" name="quantity" min="1" max="99"
-                                   th:value="${l.quantity}" class="form-control form-control-sm">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Оновити</button>
-                        </form>
-                    </td>
-                    <td class="text-end" th:text="${#numbers.formatDecimal(l.lineTotal, 1, 2)}">0.00</td>
-                    <td class="text-end">
+    <div class="row g-4" th:unless="${#lists.isEmpty(lines)}">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h4 m-0">Ваш обід</h2>
+                        <span class="small text-muted"><span th:text="${#lists.size(lines)}">2</span> поз.</span>
+                    </div>
+
+                    <div class="cart-row" th:each="l : ${lines}">
+                        <div class="thumb">
+                            <img th:if="${l.dish.imageUrl != null}" th:src="@{${l.dish.imageUrl}}"
+                                 th:alt="${l.dish.name}" onerror="this.remove()">
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold" th:text="${l.dish.name}">Назва</div>
+                            <div class="small text-muted"
+                                 th:text="${#numbers.formatDecimal(l.dish.price, 1, 2)} + ' грн за порцію'">0 грн</div>
+                        </div>
+
+                        <div class="qty">
+                            <form th:action="@{/cart/update/{id}(id=${l.dish.id})}" method="post" class="m-0">
+                                <input type="hidden" name="quantity" th:value="${l.quantity - 1}">
+                                <button type="submit" aria-label="Менше">−</button>
+                            </form>
+                            <span th:text="${l.quantity}">1</span>
+                            <form th:action="@{/cart/update/{id}(id=${l.dish.id})}" method="post" class="m-0">
+                                <input type="hidden" name="quantity" th:value="${l.quantity + 1}">
+                                <button type="submit" aria-label="Більше">+</button>
+                            </form>
+                        </div>
+
+                        <div class="cart-sum" th:text="${#numbers.formatDecimal(l.lineTotal, 1, 2)} + ' грн'">0 грн</div>
+
                         <form th:action="@{/cart/remove/{id}(id=${l.dish.id})}" method="post" class="m-0">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Видалити</button>
+                            <button type="submit" class="icon-btn" title="Видалити" aria-label="Видалити">✕</button>
                         </form>
-                    </td>
-                </tr>
-                </tbody>
-                <tfoot>
-                <tr>
-                    <th colspan="3" class="text-end">Разом, грн:</th>
-                    <th class="text-end fs-5" th:text="${#numbers.formatDecimal(subtotal, 1, 2)}">0.00</th>
-                    <th></th>
-                </tr>
-                </tfoot>
-            </table>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div class="d-flex justify-content-between">
-            <a class="btn btn-outline-secondary" th:href="@{/menu}">Додати ще страви</a>
-            <a class="btn btn-success" th:href="@{/cart/checkout}">Оформити замовлення</a>
+        <div class="col-lg-4">
+            <div class="card summary-card">
+                <div class="card-body">
+                    <h2 class="h4">Майже час обідати</h2>
+                    <div class="d-flex justify-content-between mt-3">
+                        <span class="text-muted">Вартість страв</span>
+                        <span th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <span class="text-muted">Доставка</span>
+                        <span class="fw-semibold" style="color: var(--ol-success)">Безкоштовно</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Разом</span>
+                        <span class="total" th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <a class="btn btn-primary w-100 mt-3" th:href="@{/cart/checkout}">Оформити замовлення →</a>
+                    <p class="small text-muted mt-3 mb-0">
+                        Обідаєте з колегами? <a th:href="@{/join}">Приєднайтесь до групового замовлення</a> за кодом.
+                    </p>
+                </div>
+            </div>
         </div>
-    </th:block>
+    </div>
 </section>
 </body>
 </html>

@@ -9,129 +9,150 @@
     <a class="small" th:href="@{/collector/rooms}">← Усі кімнати</a>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
-        <h2 class="m-0" th:text="${group.title}">Назва</h2>
+        <div>
+            <div class="small text-uppercase fw-semibold" style="color: var(--ol-primary); letter-spacing: 0.08em">
+                Групове замовлення
+            </div>
+            <h1 class="m-0" th:text="${group.title}">Назва</h1>
+        </div>
         <span class="badge fs-6" th:classappend="${group.open} ? 'text-bg-success' : 'text-bg-secondary'"
               th:text="${group.status.label}">Статус</span>
     </div>
 
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
 
-    <div class="card card-body mb-4" th:if="${group.open}">
-        <p class="mb-2">Надішліть колегам код або посилання, щоб вони додали свої страви:</p>
-        <div class="row g-2 align-items-center">
-            <div class="col-auto"><span class="fs-4 fw-bold"><code th:text="${group.roomCode}">ABC123</code></span></div>
-            <div class="col">
-                <input type="text" class="form-control" readonly th:value="${joinUrl}">
+    <!-- Запрошення -->
+    <div class="dark-card mb-4" th:if="${group.open}">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-6">
+                <h2 class="h3">Запросіть колег до столу</h2>
+                <p class="mb-0" style="color: #D0D5DD">
+                    Поділіться кодом або посиланням. Кожен обере свій обід, а ми привеземо все разом.
+                </p>
+            </div>
+            <div class="col-lg-6">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="invite-code" th:text="${group.roomCode}">ABC123</span>
+                    <button type="button" class="btn btn-add" th:data-copy="${group.roomCode}">Копіювати код</button>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="text" class="form-control flex-grow-1" style="min-width: 200px" readonly
+                           th:value="${joinUrl}" aria-label="Посилання для запрошення">
+                    <button type="button" class="btn btn-add" th:data-copy="${joinUrl}">Копіювати посилання</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="alert alert-warning" th:if="${conflictCount > 0}">
-        ⚠ Є позиції, що містять алергени учасників: <strong th:text="${conflictCount}">1</strong>.
-        Вони підсвічені нижче.
-    </div>
+    <div class="row g-4">
+        <!-- Учасники -->
+        <div class="col-lg-7">
+            <h2 class="h4 mb-3">Учасники та їхні обіди</h2>
+            <div class="card" th:if="${#lists.isEmpty(order.items)}">
+                <div class="card-body text-muted">Поки що ніхто не додав страв.</div>
+            </div>
 
-    <p class="text-muted" th:if="${#lists.isEmpty(order.items)}">Поки що ніхто не додав страв.</p>
-
-    <!-- Зведення по учасниках -->
-    <div class="card mb-3" th:each="entry : ${byParticipant}">
-        <div class="card-header d-flex justify-content-between">
-            <strong th:text="${entry.key}">Ім'я</strong>
-            <span th:text="${#numbers.formatDecimal(participantTotals[entry.key], 1, 2)} + ' грн'">0 грн</span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead>
-                <tr>
-                    <th>Страва</th><th class="text-end">К-сть</th><th class="text-end">Сума</th>
-                    <th>Алергени учасника</th><th>Побажання</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="i : ${entry.value}"
-                    th:classappend="${!#lists.isEmpty(i.allergenConflicts)} ? 'table-warning'">
-                    <td>
-                        <span th:text="${i.dish.name}">Страва</span>
-                        <span class="badge text-bg-danger ms-1"
-                              th:if="${!#lists.isEmpty(i.allergenConflicts)}"
-                              th:text="'⚠ ' + ${#strings.listJoin(i.allergenConflicts, ', ')}">⚠</span>
-                    </td>
-                    <td class="text-end" th:text="${i.quantity}">1</td>
-                    <td class="text-end" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)}">0.00</td>
-                    <td th:text="${i.participantAllergens} ?: '—'">—</td>
-                    <td th:text="${i.participantWishes} ?: '—'">—</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="card card-body mb-4" th:unless="${#lists.isEmpty(order.items)}">
-        <div class="d-flex justify-content-between">
-            <span>Сума</span>
-            <span th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)}">0.00</span>
-        </div>
-        <div class="d-flex justify-content-between text-success" th:if="${order.discount > 0}">
-            <span>Групова знижка (<span th:text="${discountPercent}">5</span>%)</span>
-            <span th:text="'−' + ${#numbers.formatDecimal(order.discount, 1, 2)}">0.00</span>
-        </div>
-        <div class="d-flex justify-content-between fs-5 fw-semibold border-top pt-2 mt-2">
-            <span>Разом, грн</span>
-            <span th:text="${#numbers.formatDecimal(order.total, 1, 2)}">0.00</span>
-        </div>
-        <div class="small text-muted mt-2">Групова знижка: від 5 порцій 5%, від 10 порцій 10%.</div>
-    </div>
-
-    <!-- Закриття збору -->
-    <div class="card" th:if="${group.open}">
-        <div class="card-body">
-            <h5 class="card-title">Закрити збір і оформити замовлення</h5>
-
-            <!--/*@thymesVar id="form" type="com.lunch.order.model.CloseGroupForm"*/-->
-            <form th:action="@{/collector/rooms/{id}/close(id=${group.id})}" th:object="${form}"
-                  method="post" novalidate>
-                <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-                    <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Помилка</div>
+            <div class="card person-card mb-3" th:each="entry : ${byParticipant}">
+                <div class="card-header d-flex justify-content-between">
+                    <strong th:text="${entry.key}">Ім'я</strong>
+                    <span class="fw-semibold"
+                          th:text="${#numbers.formatDecimal(participantTotals[entry.key], 1, 2)} + ' грн'">0 грн</span>
                 </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="deliveryAddress">Адреса доставки</label>
-                    <input type="text" id="deliveryAddress" th:field="*{deliveryAddress}" class="form-control"
-                           th:classappend="${#fields.hasErrors('deliveryAddress')} ? 'is-invalid'">
-                    <div class="invalid-feedback" th:errors="*{deliveryAddress}"></div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="comment">Коментар для кухні та кур'єра (необов'язково)</label>
-                    <textarea id="comment" th:field="*{comment}" class="form-control" rows="2"
-                              th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
-                    <div class="invalid-feedback" th:errors="*{comment}"></div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label d-block">Спосіб оплати</label>
-                    <div class="form-check" th:each="m : ${paymentMethods}">
-                        <input class="form-check-input" type="radio" th:field="*{paymentMethod}" th:value="${m}">
-                        <label class="form-check-label" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
+                <div class="card-body py-2">
+                    <div class="person-item" th:each="i : ${entry.value}">
+                        <div class="thumb" style="flex-basis: 48px; width: 48px; height: 48px">
+                            <img th:if="${i.dish.imageUrl != null}" th:src="@{${i.dish.imageUrl}}"
+                                 th:alt="${i.dish.name}" onerror="this.remove()">
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">
+                                <span th:text="${i.dish.name}">Страва</span> × <span th:text="${i.quantity}">1</span>
+                            </div>
+                            <div class="small text-muted" th:if="${i.participantAllergens != null}"
+                                 th:text="'Алергени: ' + ${i.participantAllergens}">Алергени</div>
+                            <div class="small text-muted" th:if="${i.participantWishes != null}"
+                                 th:text="'Побажання: ' + ${i.participantWishes}">Побажання</div>
+                        </div>
+                        <div class="fw-semibold" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)} + ' грн'">0 грн</div>
                     </div>
-                    <div class="text-danger small" th:errors="*{paymentMethod}"></div>
                 </div>
-
-                <button type="submit" class="btn btn-success">Закрити збір і передати замовлення</button>
-            </form>
+            </div>
         </div>
-    </div>
 
-    <div class="alert alert-info" th:unless="${group.open}">
-        Збір закрито. Замовлення №<span th:text="${order.id}">1</span>,
-        статус: <strong th:text="${order.status.label}">Нове</strong>,
-        адреса: <span th:text="${order.deliveryAddress}">адреса</span>.
-        <span th:if="${payment != null}">
-        Оплата: <span th:text="${payment.method.label}">Картка</span> —
-        <span th:text="${payment.status.label}">Статус</span>.
-    </span>
-        <a class="btn btn-sm btn-success ms-2" th:if="${payment != null and payment.awaitingCardPayment}"
-           th:href="@{/payment/{id}(id=${order.id})}">Сплатити карткою</a>
+        <!-- Разом і закриття збору -->
+        <div class="col-lg-5">
+            <div class="card summary-card">
+                <div class="card-body">
+                    <h2 class="h4">Разом для команди</h2>
+                    <div class="d-flex justify-content-between mt-3">
+                        <span class="text-muted"><span th:text="${#lists.size(order.items)}">0</span> поз. ·
+                            <span th:text="${#maps.size(byParticipant)}">0</span> учасн.</span>
+                        <span th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2" style="color: var(--ol-success)"
+                         th:if="${order.discount > 0}">
+                        <span>Групова знижка (<span th:text="${discountPercent}">5</span>%)</span>
+                        <span th:text="'−' + ${#numbers.formatDecimal(order.discount, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <span class="text-muted">Доставка</span>
+                        <span class="fw-semibold" style="color: var(--ol-success)">Безкоштовно</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">Разом</span>
+                        <span class="total" th:text="${#numbers.formatDecimal(order.total, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="small text-muted mt-2">Групова знижка: від 5 порцій 5%, від 10 порцій 10%.</div>
+
+                    <!-- Закриття збору -->
+                    <!--/*@thymesVar id="form" type="com.lunch.order.model.CloseGroupForm"*/-->
+                    <form th:if="${group.open}" th:action="@{/collector/rooms/{id}/close(id=${group.id})}"
+                          th:object="${form}" method="post" class="mt-4" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Помилка</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="deliveryAddress">Адреса доставки</label>
+                            <input type="text" id="deliveryAddress" th:field="*{deliveryAddress}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('deliveryAddress')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{deliveryAddress}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="comment">Коментар для кухні й кур'єра</label>
+                            <textarea id="comment" th:field="*{comment}" class="form-control" rows="2"
+                                      th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
+                            <div class="invalid-feedback" th:errors="*{comment}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label d-block">Спосіб оплати</label>
+                            <div class="d-flex flex-column gap-2">
+                                <div th:each="m : ${paymentMethods}">
+                                    <input class="btn-check" type="radio" th:field="*{paymentMethod}" th:value="${m}">
+                                    <label class="pay-card" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
+                                </div>
+                            </div>
+                            <div class="text-danger small mt-1" th:errors="*{paymentMethod}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Надіслати замовлення →</button>
+                    </form>
+
+                    <div class="alert alert-info mt-4 mb-0" th:unless="${group.open}">
+                        Збір закрито. Замовлення №<span th:text="${order.id}">1</span>:
+                        <strong th:text="${order.status.label}">Нове</strong>.
+                        <div class="mt-1" th:text="${order.deliveryAddress}">адреса</div>
+                        <div class="mt-1" th:if="${payment != null}">
+                            Оплата: <span th:text="${payment.method.label}">Картка</span> —
+                            <span th:text="${payment.status.label}">Статус</span>
+                        </div>
+                        <a class="btn btn-sm btn-primary mt-2"
+                           th:if="${payment != null and payment.awaitingCardPayment}"
+                           th:href="@{/payment/{id}(id=${order.id})}">Сплатити карткою</a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 </body>

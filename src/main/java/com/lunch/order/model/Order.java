@@ -57,6 +57,19 @@ public class Order {
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<OrderItem> items = new ArrayList<>();
 
+    /** Чи є коментар клієнта, побажання або алергени учасників (кухні це треба бачити). */
+    public boolean hasNotes() {
+        if (notBlank(comment)) {
+            return true;
+        }
+        return items.stream().anyMatch(i ->
+                notBlank(i.getParticipantWishes()) || notBlank(i.getParticipantAllergens()));
+    }
+
+    private static boolean notBlank(String value) {
+        return value != null && !value.isBlank();
+    }
+
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }

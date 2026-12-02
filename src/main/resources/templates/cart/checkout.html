@@ -6,61 +6,99 @@
 </head>
 <body>
 <section>
-    <h2 class="mb-4">Оформлення замовлення</h2>
+    <a class="small" th:href="@{/cart}">← Повернутися до кошика</a>
+    <h1 class="mt-2">Оформлення замовлення</h1>
+    <div th:replace="~{fragments/steps :: steps(2)}"></div>
 
-    <div class="row g-4">
-        <div class="col-lg-7">
-            <form th:action="@{/cart/checkout}" th:object="${form}" method="post" novalidate>
+    <!--/*@thymesVar id="form" type="com.lunch.order.model.CheckoutForm"*/-->
+    <form th:action="@{/cart/checkout}" th:object="${form}" method="post" class="row g-4" novalidate>
 
-                <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-                    <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Помилка</div>
-                </div>
+        <div class="col-lg-8 d-flex flex-column gap-4">
+            <div class="alert alert-danger m-0" th:if="${#fields.hasGlobalErrors()}">
+                <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Помилка</div>
+            </div>
 
-                <th:block th:if="${isGuest}">
-                    <p class="text-muted">
-                        Ви оформлюєте замовлення без входу.
-                        <a th:href="@{/login}">Увійти</a> або <a th:href="@{/register}">зареєструватися</a>,
-                        щоб зберігати адресу та отримувати бонуси.
-                    </p>
-                    <div class="mb-3">
-                        <label class="form-label" for="guestName">Ім'я</label>
-                        <input type="text" id="guestName" th:field="*{guestName}" class="form-control"
-                               th:classappend="${#fields.hasErrors('guestName')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{guestName}"></div>
+            <!-- Ваш обід -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h4 m-0">Ваш обід</h2>
+                        <a class="small" th:href="@{/cart}">Змінити</a>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="guestPhone">Телефон</label>
-                        <input type="text" id="guestPhone" th:field="*{guestPhone}" class="form-control"
-                               placeholder="+380..."
-                               th:classappend="${#fields.hasErrors('guestPhone')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{guestPhone}"></div>
+                    <div class="cart-row" th:each="l : ${lines}">
+                        <div class="thumb">
+                            <img th:if="${l.dish.imageUrl != null}" th:src="@{${l.dish.imageUrl}}"
+                                 th:alt="${l.dish.name}" onerror="this.remove()">
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold" th:text="${l.dish.name}">Назва</div>
+                            <div class="small text-muted">
+                                <span th:text="${l.quantity}">1</span> ×
+                                <span th:text="${#numbers.formatDecimal(l.dish.price, 1, 2)}">0</span> грн
+                            </div>
+                        </div>
+                        <div class="cart-sum" th:text="${#numbers.formatDecimal(l.lineTotal, 1, 2)} + ' грн'">0 грн</div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Куди привезти -->
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h4 mb-3">Куди привезти?</h2>
+
+                    <th:block th:if="${isGuest}">
+                        <p class="text-muted small">
+                            Ви оформлюєте замовлення без входу.
+                            <a th:href="@{/login}">Увійти</a> або <a th:href="@{/register}">зареєструватися</a>,
+                            щоб зберігати адресу й отримувати бонуси.
+                        </p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="guestName">Отримувач</label>
+                                <input type="text" id="guestName" th:field="*{guestName}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('guestName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{guestName}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="guestPhone">Телефон</label>
+                                <input type="text" id="guestPhone" th:field="*{guestPhone}" class="form-control"
+                                       placeholder="+380..."
+                                       th:classappend="${#fields.hasErrors('guestPhone')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{guestPhone}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="guestEmail">Email для сповіщень</label>
+                                <input type="email" id="guestEmail" th:field="*{guestEmail}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('guestEmail')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{guestEmail}"></div>
+                            </div>
+                        </div>
+                    </th:block>
+
                     <div class="mb-3">
-                        <label class="form-label" for="guestEmail">Email (для сповіщень)</label>
-                        <input type="email" id="guestEmail" th:field="*{guestEmail}" class="form-control"
-                               th:classappend="${#fields.hasErrors('guestEmail')} ? 'is-invalid'">
-                        <div class="invalid-feedback" th:errors="*{guestEmail}"></div>
+                        <label class="form-label" for="deliveryAddress">Адреса офісу (з поверхом і кабінетом)</label>
+                        <input type="text" id="deliveryAddress" th:field="*{deliveryAddress}" class="form-control"
+                               th:classappend="${#fields.hasErrors('deliveryAddress')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{deliveryAddress}"></div>
                     </div>
-                </th:block>
-
-                <div class="mb-3">
-                    <label class="form-label" for="deliveryAddress">Адреса доставки</label>
-                    <input type="text" id="deliveryAddress" th:field="*{deliveryAddress}" class="form-control"
-                           th:classappend="${#fields.hasErrors('deliveryAddress')} ? 'is-invalid'">
-                    <div class="invalid-feedback" th:errors="*{deliveryAddress}"></div>
+                    <div>
+                        <label class="form-label" for="comment">Побажання до замовлення (необов'язково)</label>
+                        <textarea id="comment" th:field="*{comment}" class="form-control" rows="2"
+                                  placeholder="Наприклад: без цибулі в борщі, зателефонуйте за 5 хвилин"
+                                  th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
+                        <div class="invalid-feedback" th:errors="*{comment}"></div>
+                    </div>
                 </div>
+            </div>
 
-                <div class="mb-3">
-                    <label class="form-label" for="comment">Коментар (необов'язково)</label>
-                    <textarea id="comment" th:field="*{comment}" class="form-control" rows="2"
-                              th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
-                    <div class="invalid-feedback" th:errors="*{comment}"></div>
-                </div>
-
-                <div class="mb-3" th:unless="${isGuest}">
+            <!-- Бонуси -->
+            <div class="card" th:unless="${isGuest}">
+                <div class="card-body">
+                    <h2 class="h4 mb-3">Бонуси</h2>
                     <label class="form-label" for="bonusToUse">Списати бонуси</label>
                     <input type="number" id="bonusToUse" th:field="*{bonusToUse}" class="form-control"
-                           min="0" th:max="${maxBonus}" placeholder="0"
+                           min="0" th:max="${maxBonus}" placeholder="0" style="max-width: 240px"
                            th:classappend="${#fields.hasErrors('bonusToUse')} ? 'is-invalid'">
                     <div class="invalid-feedback" th:errors="*{bonusToUse}"></div>
                     <div class="form-text">
@@ -68,40 +106,57 @@
                         Можна списати до <strong th:text="${maxBonus}">0</strong> (1 бонус = 1 грн).
                     </div>
                 </div>
+            </div>
 
-                <div class="mb-3">
-                    <label class="form-label d-block">Спосіб оплати</label>
-                    <div class="form-check" th:each="m : ${paymentMethods}">
-                        <input class="form-check-input" type="radio" th:field="*{paymentMethod}" th:value="${m}">
-                        <label class="form-check-label" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
-                    </div>
-                    <div class="text-danger small" th:errors="*{paymentMethod}"></div>
-                </div>
-
-                <button type="submit" class="btn btn-success">Підтвердити замовлення</button>
-                <a class="btn btn-outline-secondary" th:href="@{/cart}">Назад до кошика</a>
-            </form>
-        </div>
-
-        <div class="col-lg-5">
-            <div class="card shadow-sm">
+            <!-- Оплата -->
+            <div class="card">
                 <div class="card-body">
-                    <h5 class="card-title">Ваше замовлення</h5>
-                    <ul class="list-unstyled mb-3">
-                        <li class="d-flex justify-content-between" th:each="l : ${lines}">
-                            <span><span th:text="${l.dish.name}">Назва</span> × <span th:text="${l.quantity}">1</span></span>
-                            <span th:text="${#numbers.formatDecimal(l.lineTotal, 1, 2)}">0.00</span>
-                        </li>
-                    </ul>
-                    <hr>
-                    <div class="d-flex justify-content-between fs-5 fw-semibold">
-                        <span>Разом, грн</span>
-                        <span th:text="${#numbers.formatDecimal(subtotal, 1, 2)}">0.00</span>
+                    <h2 class="h4 mb-3">Як зручно оплатити?</h2>
+                    <div class="row g-3">
+                        <div class="col-sm-6" th:each="m : ${paymentMethods}">
+                            <input class="btn-check" type="radio" th:field="*{paymentMethod}" th:value="${m}">
+                            <label class="pay-card" th:for="${#ids.prev('paymentMethod')}" th:text="${m.label}">Спосіб</label>
+                        </div>
                     </div>
+                    <div class="text-danger small mt-2" th:errors="*{paymentMethod}"></div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <!-- Підсумок -->
+        <div class="col-lg-4">
+            <div class="card summary-card">
+                <div class="card-body">
+                    <h2 class="h4">Майже час обідати</h2>
+                    <p class="text-muted small">Перевірте деталі й підтвердіть замовлення.</p>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Вартість страв</span>
+                        <span th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <span class="text-muted">Доставка</span>
+                        <span class="fw-semibold" style="color: var(--ol-success)">Безкоштовно</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold">До сплати</span>
+                        <span class="total" th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' грн'">0 грн</span>
+                    </div>
+                    <div class="small text-muted mt-1" th:unless="${isGuest}">Списані бонуси зменшать цю суму.</div>
+                    <button type="submit" class="btn btn-primary w-100 mt-3">Підтвердити замовлення →</button>
+                    <p class="small text-muted mt-3 mb-0">
+                        Натискаючи кнопку, ви погоджуєтеся з умовами доставки та обробки даних.
+                    </p>
+                </div>
+            </div>
+            <div class="card proto-card mt-4">
+                <div class="card-body">
+                    <div class="fw-semibold">Це навчальний прототип</div>
+                    <div class="small text-muted">Кошти не списуються. Не вводьте справжні платіжні дані.</div>
+                </div>
+            </div>
+        </div>
+    </form>
 </section>
 </body>
 </html>

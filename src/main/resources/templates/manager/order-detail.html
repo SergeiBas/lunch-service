@@ -9,84 +9,92 @@
     <a class="small" th:href="@{/manager/orders}">← Усі замовлення</a>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
-        <h2 class="m-0">Замовлення №<span th:text="${order.id}">1</span></h2>
-        <span class="badge fs-6"
-              th:classappend="${order.status.name() == 'NEW'} ? 'text-bg-warning'
-                  : (${order.status.name() == 'REJECTED'} ? 'text-bg-danger'
-                  : (${order.status.name() == 'COMPLETED'} ? 'text-bg-success' : 'text-bg-primary'))"
-              th:text="${order.status.label}">Статус</span>
+        <h1 class="m-0">Замовлення №<span th:text="${order.id}">1</span></h1>
+        <span class="badge fs-6" th:classappend="${order.status.badge}" th:text="${order.status.label}">Статус</span>
     </div>
 
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
-    <div class="alert alert-warning"
-         th:if="${order.status.name() == 'NEW' and payment != null and payment.awaitingCardPayment}">
-        Оплата карткою ще не надійшла: підтвердити замовлення можна після оплати.
+
+    <!-- Побажання клієнта: для тих, хто готує -->
+    <div class="notes-box mb-4" th:if="${order.hasNotes()}">
+        <div class="fw-semibold mb-2">📝 Побажання клієнта: врахуйте при приготуванні</div>
+        <p class="mb-2" th:if="${order.comment != null and !#strings.isEmpty(order.comment)}"
+           th:text="${order.comment}">Коментар</p>
+        <ul class="mb-0 ps-3" th:if="${isGroup}">
+            <li th:each="i : ${order.items}"
+                th:if="${(i.participantWishes != null and !#strings.isEmpty(i.participantWishes))
+                         or (i.participantAllergens != null and !#strings.isEmpty(i.participantAllergens))}">
+                <strong th:text="${i.participantName}">Ім'я</strong> · <span th:text="${i.dish.name}">Страва</span>
+                <span th:if="${i.participantAllergens != null and !#strings.isEmpty(i.participantAllergens)}"
+                      th:text="' — алергени: ' + ${i.participantAllergens}"></span>
+                <span th:if="${i.participantWishes != null and !#strings.isEmpty(i.participantWishes)}"
+                      th:text="' — побажання: ' + ${i.participantWishes}"></span>
+            </li>
+        </ul>
     </div>
 
-    <div class="card card-body mb-3">
-        <p class="mb-1"><strong>Створено:</strong> <span th:text="${order.createdAt}">дата</span></p>
-        <p class="mb-1"><strong>Тип:</strong> <span th:text="${isGroup} ? 'Групове замовлення' : 'Разове замовлення'">Тип</span></p>
+    <div class="card mb-4">
+        <div class="card-body">
+            <p class="mb-1"><strong>Створено:</strong> <span th:text="${order.createdAt}">дата</span></p>
+            <p class="mb-1"><strong>Тип:</strong>
+                <span th:text="${isGroup} ? 'Групове замовлення' : 'Разове замовлення'">Тип</span></p>
 
-        <p class="mb-1" th:if="${customer != null}">
-            <strong>Клієнт:</strong>
-            <span th:text="${customer.fullName}">Ім'я</span>,
-            <span th:text="${customer.email}">email</span>
-            <span th:if="${customer.phone != null}" th:text="', ' + ${customer.phone}">телефон</span>
-        </p>
-        <p class="mb-1" th:if="${customer == null and order.guestName != null}">
-            <strong>Гість:</strong>
-            <span th:text="${order.guestName}">Ім'я</span>,
-            <span th:text="${order.guestPhone}">телефон</span>,
-            <span th:text="${order.guestEmail}">email</span>
-        </p>
-        <p class="mb-1"><strong>Адреса доставки:</strong> <span th:text="${order.deliveryAddress}">адреса</span></p>
-        <p class="mb-1" th:if="${payment != null}">
-            <strong>Оплата:</strong> <span th:text="${payment.method.label}">Картка</span> —
-            <span class="badge" th:classappend="${payment.status.name() == 'PAID'} ? 'text-bg-success'
-              : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
-                  th:text="${payment.status.label}">Статус</span>
-        </p>
-        <p class="mb-1" th:if="${delivery != null}">
-            <strong>Кур'єр:</strong> <span th:text="${courierName}">Ім'я</span>
-            <span class="text-muted small" th:if="${delivery.deliveredAt != null}"
-                  th:text="'(доставлено ' + ${delivery.deliveredAt} + ')'"></span>
-        </p>
-        <p class="mb-0" th:if="${order.comment != null}">
-            <strong>Коментар:</strong> <span th:text="${order.comment}">коментар</span>
-        </p>
+            <p class="mb-1" th:if="${customer != null}">
+                <strong>Клієнт:</strong>
+                <span th:text="${customer.fullName}">Ім'я</span>,
+                <span th:text="${customer.email}">email</span>
+                <span th:if="${customer.phone != null}" th:text="', ' + ${customer.phone}">телефон</span>
+            </p>
+            <p class="mb-1" th:if="${customer == null and order.guestName != null}">
+                <strong>Гість:</strong>
+                <span th:text="${order.guestName}">Ім'я</span>,
+                <span th:text="${order.guestPhone}">телефон</span>,
+                <span th:text="${order.guestEmail}">email</span>
+            </p>
+            <p class="mb-1"><strong>Адреса доставки:</strong> <span th:text="${order.deliveryAddress}">адреса</span></p>
+
+            <p class="mb-1" th:if="${payment != null}">
+                <strong>Оплата:</strong> <span th:text="${payment.method.label}">Картка</span> —
+                <span class="badge" th:classappend="${payment.status.name() == 'PAID'} ? 'text-bg-success'
+                          : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
+                      th:text="${payment.status.label}">Статус</span>
+            </p>
+            <p class="mb-0" th:if="${delivery != null}">
+                <strong>Кур'єр:</strong> <span th:text="${courierName}">Ім'я</span>
+                <span class="text-muted small" th:if="${delivery.deliveredAt != null}"
+                      th:text="'(доставлено ' + ${delivery.deliveredAt} + ')'"></span>
+            </p>
+        </div>
     </div>
 
-    <div class="table-responsive mb-3">
-        <table class="table table-sm align-middle">
-            <thead>
-            <tr>
-                <th>Страва</th>
-                <th class="text-end">Ціна</th>
-                <th class="text-end">К-сть</th>
-                <th class="text-end">Сума</th>
-                <th th:if="${isGroup}">Учасник</th>
-                <th th:if="${isGroup}">Алергени</th>
-                <th th:if="${isGroup}">Побажання</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="i : ${order.items}"
-                th:classappend="${!#lists.isEmpty(i.allergenConflicts)} ? 'table-warning'">
-                <td>
-                    <span th:text="${i.dish.name}">Страва</span>
-                    <span class="badge text-bg-danger ms-1" th:if="${!#lists.isEmpty(i.allergenConflicts)}"
-                          th:text="'⚠ ' + ${#strings.listJoin(i.allergenConflicts, ', ')}">⚠</span>
-                </td>
-                <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 2)}">0.00</td>
-                <td class="text-end" th:text="${i.quantity}">1</td>
-                <td class="text-end" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)}">0.00</td>
-                <td th:if="${isGroup}" th:text="${i.participantName} ?: '—'">—</td>
-                <td th:if="${isGroup}" th:text="${i.participantAllergens} ?: '—'">—</td>
-                <td th:if="${isGroup}" th:text="${i.participantWishes} ?: '—'">—</td>
-            </tr>
-            </tbody>
-        </table>
+    <div class="card mb-4">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th class="ps-4">Страва</th>
+                    <th class="text-end">Ціна</th>
+                    <th class="text-end">К-сть</th>
+                    <th class="text-end">Сума</th>
+                    <th th:if="${isGroup}">Учасник</th>
+                    <th th:if="${isGroup}">Алергени</th>
+                    <th th:if="${isGroup}">Побажання</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${order.items}">
+                    <td class="ps-4" th:text="${i.dish.name}">Страва</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 2)}">0.00</td>
+                    <td class="text-end" th:text="${i.quantity}">1</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)}">0.00</td>
+                    <td th:if="${isGroup}" th:text="${i.participantName} ?: '—'">—</td>
+                    <td th:if="${isGroup}" th:text="${i.participantAllergens} ?: '—'">—</td>
+                    <td th:if="${isGroup}" th:text="${i.participantWishes} ?: '—'">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="card card-body mb-4">
@@ -94,11 +102,11 @@
             <span>Сума</span>
             <span th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)}">0.00</span>
         </div>
-        <div class="d-flex justify-content-between text-success" th:if="${order.discount > 0}">
+        <div class="d-flex justify-content-between" style="color: var(--ol-success)" th:if="${order.discount > 0}">
             <span>Знижка</span>
             <span th:text="'−' + ${#numbers.formatDecimal(order.discount, 1, 2)}">0.00</span>
         </div>
-        <div class="d-flex justify-content-between text-success" th:if="${order.bonusUsed > 0}">
+        <div class="d-flex justify-content-between" style="color: var(--ol-success)" th:if="${order.bonusUsed > 0}">
             <span>Списано бонусів</span>
             <span th:text="'−' + ${order.bonusUsed}">0</span>
         </div>
@@ -109,9 +117,13 @@
     </div>
 
     <!-- Дії залежно від статусу -->
+    <div class="alert alert-warning"
+         th:if="${order.status.name() == 'NEW' and payment != null and payment.awaitingCardPayment}">
+        Оплата карткою ще не надійшла: підтвердити замовлення можна після оплати.
+    </div>
     <div class="d-flex gap-2" th:if="${order.status.name() == 'NEW'}">
         <form th:action="@{/manager/orders/{id}/accept(id=${order.id})}" method="post" class="m-0">
-            <button type="submit" class="btn btn-success"
+            <button type="submit" class="btn btn-primary"
                     th:disabled="${payment != null and payment.awaitingCardPayment}">Підтвердити</button>
         </form>
         <form th:action="@{/manager/orders/{id}/reject(id=${order.id})}" method="post" class="m-0">
@@ -124,9 +136,9 @@
           th:action="@{/manager/orders/{id}/prepare(id=${order.id})}" method="post" class="m-0">
         <button type="submit" class="btn btn-primary">Передати на виконання</button>
     </form>
+
     <form th:if="${order.status.name() == 'PREPARING'}"
-          th:action="@{/manager/orders/{id}/assign(id=${order.id})}" method="post"
-          class="card card-body mt-3">
+          th:action="@{/manager/orders/{id}/assign(id=${order.id})}" method="post" class="card card-body mt-3">
         <label class="form-label" for="courierId">Кур'єр для доставки</label>
         <div class="input-group">
             <select id="courierId" name="courierId" class="form-select" required>

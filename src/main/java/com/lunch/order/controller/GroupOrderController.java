@@ -106,7 +106,6 @@ public class GroupOrderController {
         model.addAttribute("conflictCount", conflictCount);
         model.addAttribute("joinUrl", ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/join/" + group.getRoomCode()).toUriString());
-
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("payment", paymentService.findByOrderId(order.getId()).orElse(null));
         return order;

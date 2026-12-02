@@ -6,6 +6,7 @@ import com.lunch.delivery.service.PaymentService;
 import com.lunch.order.model.CartLine;
 import com.lunch.order.model.CheckoutForm;
 import com.lunch.order.model.Order;
+import com.lunch.order.model.OrderStatus;
 import com.lunch.order.service.CartService;
 import com.lunch.order.service.DishUnavailableException;
 import com.lunch.order.service.OrderService;
@@ -127,6 +128,8 @@ public class CartController {
         Order order = orderService.getOrderForViewer(id, email, session.getAttribute(LAST_ORDER_ATTR));
         model.addAttribute("order", order);
         model.addAttribute("payment", paymentService.findByOrderId(id).orElse(null));
+        model.addAttribute("timeline", List.of(OrderStatus.NEW, OrderStatus.ACCEPTED, OrderStatus.PREPARING,
+                OrderStatus.ON_THE_WAY, OrderStatus.ARRIVED, OrderStatus.COMPLETED));
         return "cart/confirmation";
     }
 
@@ -144,11 +147,11 @@ public class CartController {
         boolean guest = !isLoggedIn(auth);
         double subtotal = fillCartModel(model);
         model.addAttribute("isGuest", guest);
+        model.addAttribute("paymentMethods", PaymentMethod.values());
         if (!guest) {
             int balance = profileService.getUser(auth.getName()).getBonusBalance();
             model.addAttribute("bonusBalance", balance);
             model.addAttribute("maxBonus", priceCalculationService.maxBonus(subtotal, balance));
-            model.addAttribute("paymentMethods", PaymentMethod.values());
         }
     }
 

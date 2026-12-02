@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<ol class="steps" th:fragment="steps(current)">
+    <li th:classappend="${current ge 1} ? 'on'"><span>01</span> Ваш обід</li>
+    <li th:classappend="${current ge 2} ? 'on'"><span>02</span> Доставка й оплата</li>
+    <li th:classappend="${current ge 3} ? 'on'"><span>03</span> Готово</li>
+</ol>
+</body>
+</html>

@@ -2,83 +2,135 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
 <head>
-    <title>Замовлення прийнято — ОбідСервіс</title>
+    <title>Замовлення — ОбідСервіс</title>
 </head>
 <body>
 <section>
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="text-center mb-4">
-                <div class="display-4 text-success">✓</div>
-                <h2>Дякуємо! Замовлення <span th:text="'№' + ${order.id}">№1</span> прийнято</h2>
-                <p class="text-muted">
-                    Статус: <span class="badge text-bg-primary" th:text="${order.status.label}">Нове</span>
-                </p>
+    <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
+
+    <div class="status-hero">
+        <div class="status-icon" th:classappend="${order.status.name() == 'REJECTED'} ? 'bad'"
+             th:text="${order.status.name() == 'REJECTED'} ? '✕' : '✓'">✓</div>
+        <h1 th:text="${order.status.title}">Обід уже в планах!</h1>
+        <p class="text-muted fs-5 mb-0">
+            Замовлення №<strong th:text="${order.id}">1</strong> ·
+            <span th:text="${order.status.description}">Опис</span>
+        </p>
+    </div>
+
+    <!-- Сума й оплата -->
+    <div class="dark-card mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="small text-uppercase" style="opacity: 0.7; letter-spacing: 0.08em">Сума замовлення</div>
+            <div class="fs-2 fw-bold" th:text="${#numbers.formatDecimal(order.total, 1, 2)} + ' грн'">0 грн</div>
+        </div>
+        <div class="text-md-end" th:if="${payment != null}">
+            <div class="small" style="opacity: 0.7">Оплата</div>
+            <div class="fw-semibold">
+                <span th:text="${payment.method.label}">Картка</span> ·
+                <span th:text="${payment.status.label}">Статус</span>
             </div>
+            <a class="btn btn-light mt-2"
+               th:if="${payment.awaitingCardPayment and order.status.name() == 'NEW'}"
+               th:href="@{/payment/{id}(id=${order.id})}">Оплатити зараз</a>
+        </div>
+    </div>
 
-            <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
-            <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
-
-            <div class="card shadow-sm mb-3">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
                 <div class="card-body">
-                    <p class="mb-1"><strong>Адреса доставки:</strong> <span th:text="${order.deliveryAddress}">адреса</span></p>
-                    <p class="mb-1" th:if="${payment != null}">
-                        <strong>Оплата:</strong> <span th:text="${payment.method.label}">Картка</span> —
-                        <span class="badge" th:classappend="${payment.status.name() == 'PAID'} ? 'text-bg-success'
-                                : (${payment.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-warning')"
-                              th:text="${payment.status.label}">Статус</span>
-                        <a class="btn btn-sm btn-success ms-2"
-                           th:if="${payment.awaitingCardPayment and order.status.name() == 'NEW'}"
-                           th:href="@{/payment/{id}(id=${order.id})}">Оплатити зараз</a>
-                    </p>
-                    <p class="mb-1" th:if="${order.guestName != null}">
-                        <strong>Контакт:</strong>
-                        <span th:text="${order.guestName}">ім'я</span>,
-                        <span th:text="${order.guestPhone}">телефон</span>
-                    </p>
-                    <p class="mb-3" th:if="${order.comment != null}">
-                        <strong>Коментар:</strong> <span th:text="${order.comment}">коментар</span>
-                    </p>
+                    <h2 class="h4 mb-4">Шлях вашого обіду</h2>
 
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                        <tr><th>Страва</th><th class="text-end">Ціна</th><th class="text-end">К-сть</th><th class="text-end">Сума</th></tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="i : ${order.items}">
-                            <td th:text="${i.dish.name}">Назва</td>
-                            <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 2)}">0.00</td>
-                            <td class="text-end" th:text="${i.quantity}">1</td>
-                            <td class="text-end" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)}">0.00</td>
-                        </tr>
-                        </tbody>
-                        <tfoot>
-                        <tr>
-                            <td colspan="3" class="text-end">Сума:</td>
-                            <td class="text-end" th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)}">0.00</td>
-                        </tr>
-                        <tr th:if="${order.discount > 0}">
-                            <td colspan="3" class="text-end">Знижка:</td>
-                            <td class="text-end text-success" th:text="'−' + ${#numbers.formatDecimal(order.discount, 1, 2)}">0.00</td>
-                        </tr>
-                        <tr th:if="${order.bonusUsed > 0}">
-                            <td colspan="3" class="text-end">Списано бонусів:</td>
-                            <td class="text-end text-success" th:text="'−' + ${order.bonusUsed}">0</td>
-                        </tr>
-                        <tr>
-                            <th colspan="3" class="text-end">Разом, грн:</th>
-                            <th class="text-end" th:text="${#numbers.formatDecimal(order.total, 1, 2)}">0.00</th>
-                        </tr>
-                        </tfoot>
-                    </table>
+                    <div class="alert alert-danger mb-0" th:if="${order.status.name() == 'REJECTED'}">
+                        Замовлення відхилено.
+                        <span th:if="${order.userId != null and order.bonusUsed > 0}">Списані бонуси повернуто на ваш рахунок.</span>
+                    </div>
+
+                    <ol class="timeline" th:unless="${order.status.name() == 'REJECTED'}"
+                        th:with="cur=${order.status.step}, finished=${order.status.name() == 'COMPLETED'}">
+                        <li class="tl-item" th:each="st : ${timeline}"
+                            th:classappend="${finished or st.step lt cur} ? 'done' : (${st.step == cur} ? 'current' : '')">
+                            <span class="tl-dot" th:text="${finished or st.step lt cur} ? '✓' : ${st.step}">1</span>
+                            <div class="tl-title" th:text="${st.label}">Крок</div>
+                            <div class="small text-muted" th:text="${st.description}">Опис</div>
+                        </li>
+                    </ol>
                 </div>
             </div>
+        </div>
 
-            <div class="text-center">
-                <a class="btn btn-success" th:href="@{/menu}">Повернутися до меню</a>
-                <a class="btn btn-outline-secondary" th:if="${currentUser != null}" th:href="@{/orders}">Мої замовлення</a>
+        <div class="col-lg-5 d-flex flex-column gap-4">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h4">Доставляємо до офісу</h2>
+                    <p class="mb-2 fw-semibold" th:text="${order.deliveryAddress}">адреса</p>
+                    <div th:if="${order.guestName != null}" class="mb-2">
+                        <div class="small text-muted">Отримувач</div>
+                        <div class="fw-semibold" th:text="${order.guestName}">Ім'я</div>
+                        <div th:text="${order.guestPhone}">телефон</div>
+                    </div>
+                    <div th:if="${order.comment != null}">
+                        <div class="small text-muted">Ваші побажання</div>
+                        <div th:text="${order.comment}">коментар</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card support-card">
+                <div class="card-body">
+                    <h2 class="h5" style="color: var(--ol-primary)">Є питання про обід?</h2>
+                    <p class="small text-muted mb-1">Допоможемо з деталями доставки. Пн–Пт, 09:00–18:00.</p>
+                    <span class="fw-semibold" style="color: var(--ol-primary)">support@lunchservice.example</span>
+                </div>
             </div>
         </div>
+    </div>
+
+    <!-- Склад замовлення -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h2 class="h4 mb-3">Склад замовлення</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr><th>Страва</th><th class="text-end">Ціна</th><th class="text-end">К-сть</th><th class="text-end">Сума</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="i : ${order.items}">
+                        <td th:text="${i.dish.name}">Назва</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 2)}">0.00</td>
+                        <td class="text-end" th:text="${i.quantity}">1</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)}">0.00</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end">Сума:</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)}">0.00</td>
+                    </tr>
+                    <tr th:if="${order.discount > 0}">
+                        <td colspan="3" class="text-end">Знижка:</td>
+                        <td class="text-end" style="color: var(--ol-success)"
+                            th:text="'−' + ${#numbers.formatDecimal(order.discount, 1, 2)}">0.00</td>
+                    </tr>
+                    <tr th:if="${order.bonusUsed > 0}">
+                        <td colspan="3" class="text-end">Списано бонусів:</td>
+                        <td class="text-end" style="color: var(--ol-success)" th:text="'−' + ${order.bonusUsed}">0</td>
+                    </tr>
+                    <tr>
+                        <th colspan="3" class="text-end">Разом, грн:</th>
+                        <th class="text-end" th:text="${#numbers.formatDecimal(order.total, 1, 2)}">0.00</th>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary" th:href="@{/menu}">Повернутися до меню</a>
+        <a class="btn btn-outline-secondary" th:if="${currentUser != null}" th:href="@{/orders}">Мої замовлення</a>
     </div>
 </section>
 </body>
