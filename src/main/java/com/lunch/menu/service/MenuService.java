@@ -103,13 +103,19 @@ public class MenuService {
         Set<Long> mine = userRepository.findByEmail(email)
                 .map(u -> u.getAllergens().stream().map(Allergen::getId).collect(Collectors.toSet()))
                 .orElse(Set.of());
-        if (mine.isEmpty()) {
+        return getAllergenConflictsFor(dishes, mine);
+    }
+
+    /** Те саме для довільного набору алергенів (наприклад, учасник групової кімнати). */
+    @Transactional(readOnly = true)
+    public Map<Long, List<String>> getAllergenConflictsFor(List<Dish> dishes, Collection<Long> allergenIds) {
+        if (allergenIds == null || allergenIds.isEmpty()) {
             return Map.of();
         }
         Map<Long, List<String>> result = new HashMap<>();
         for (Dish dish : dishes) {
             List<String> names = dish.getAllergens().stream()
-                    .filter(a -> mine.contains(a.getId()))
+                    .filter(a -> allergenIds.contains(a.getId()))
                     .map(Allergen::getName)
                     .sorted()
                     .toList();

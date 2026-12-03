@@ -6,108 +6,97 @@
 </head>
 <body>
 <section>
-    <h2 class="mb-1" th:text="${group.title}">Назва</h2>
-    <p class="text-muted">
-        Код кімнати: <code th:text="${group.roomCode}">ABC123</code> ·
-        <span th:text="${group.status.label}">Статус</span>
-    </p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <div>
+            <div class="small text-uppercase fw-semibold" style="color: var(--ol-primary); letter-spacing: 0.08em">
+                Групове замовлення
+            </div>
+            <h1 class="m-0" th:text="${group.title}">Назва кімнати</h1>
+        </div>
+        <span class="badge fs-6" th:classappend="${group.open} ? 'text-bg-success' : 'text-bg-secondary'"
+              th:text="${group.status.label}">Статус</span>
+    </div>
+    <p class="text-muted">Код кімнати: <code th:text="${group.roomCode}">ABC123</code></p>
 
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
     <div class="alert alert-warning" th:if="${warning}" th:text="${warning}">Попередження</div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
-
     <div class="alert alert-secondary" th:unless="${group.open}">
-        Збір замовлень у цій кімнаті закрито. Нові позиції додати не можна.
+        Збір замовлень закрито. Додати чи змінити позиції вже не можна.
     </div>
 
-    <div class="row g-4">
-        <div class="col-lg-6" th:if="${group.open}">
-            <h5>Додати страву</h5>
-
-            <!--/*@thymesVar id="form" type="com.lunch.order.model.ParticipantItemForm"*/-->
-            <form th:action="@{/join/{code}/items(code=${group.roomCode})}" th:object="${form}"
-                  method="post" novalidate>
-                <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
-                    <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Помилка</div>
+    <!-- Хто я -->
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="small text-muted">Ви обираєте як</div>
+                <div class="fs-5 fw-semibold" th:text="${participantName}">Ім'я</div>
+                <div class="mt-1">
+                    <span class="small text-muted" th:if="${#lists.isEmpty(myAllergens)}">Алергенів не вказано</span>
+                    <th:block th:unless="${#lists.isEmpty(myAllergens)}">
+                        <span class="small text-muted">Мої алергени:</span>
+                        <span class="badge text-bg-warning me-1" th:each="a : ${myAllergens}" th:text="${a}">Лактоза</span>
+                    </th:block>
                 </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="participantName">Ваше ім'я</label>
-                    <input type="text" id="participantName" th:field="*{participantName}" class="form-control"
-                           th:classappend="${#fields.hasErrors('participantName')} ? 'is-invalid'">
-                    <div class="invalid-feedback" th:errors="*{participantName}"></div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="dishId">Страва</label>
-                    <select id="dishId" th:field="*{dishId}" class="form-select"
-                            th:classappend="${#fields.hasErrors('dishId')} ? 'is-invalid'">
-                        <option value="">— оберіть —</option>
-                        <option th:each="d : ${dishes}" th:value="${d.id}"
-                                th:text="${d.category.name + ' — ' + d.name + ' (' + #numbers.formatDecimal(d.price, 1, 2) + ' грн)'}">
-                            Страва
-                        </option>
-                    </select>
-                    <div class="invalid-feedback" th:errors="*{dishId}"></div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="quantity">Кількість</label>
-                    <input type="number" id="quantity" th:field="*{quantity}" class="form-control"
-                           min="1" max="20"
-                           th:classappend="${#fields.hasErrors('quantity')} ? 'is-invalid'">
-                    <div class="invalid-feedback" th:errors="*{quantity}"></div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label d-block">Мої алергени</label>
-                    <div class="form-check form-check-inline" th:each="a : ${allergens}">
-                        <input class="form-check-input" type="checkbox"
-                               th:field="*{allergenIds}" th:value="${a.id}">
-                        <label class="form-check-label"
-                               th:for="${#ids.prev('allergenIds')}" th:text="${a.name}">Алерген</label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label" for="wishes">Побажання (необов'язково)</label>
-                    <input type="text" id="wishes" th:field="*{wishes}" class="form-control"
-                           placeholder="наприклад: без цибулі"
-                           th:classappend="${#fields.hasErrors('wishes')} ? 'is-invalid'">
-                    <div class="invalid-feedback" th:errors="*{wishes}"></div>
-                </div>
-
-                <button type="submit" class="btn btn-success">Додати</button>
-            </form>
+            </div>
+            <a class="btn btn-outline-secondary" th:if="${group.open}"
+               th:href="@{/join/{code}/profile(code=${group.roomCode})}">Змінити алергени</a>
         </div>
+    </div>
 
-        <div class="col-lg-6">
-            <h5>Мої позиції</h5>
-            <p class="text-muted" th:if="${#lists.isEmpty(myItems)}">Ви ще нічого не додали.</p>
+    <div class="mb-4" th:if="${group.open}">
+        <a class="btn btn-primary btn-lg" th:href="@{/join/{code}/menu(code=${group.roomCode})}">
+            Обрати страви з меню →
+        </a>
+    </div>
 
-            <ul class="list-group" th:unless="${#lists.isEmpty(myItems)}">
-                <li class="list-group-item d-flex justify-content-between align-items-start"
-                    th:each="i : ${myItems}">
-                    <div>
-                        <div><strong th:text="${i.dish.name}">Страва</strong> × <span th:text="${i.quantity}">1</span></div>
-                        <div class="small text-muted" th:if="${i.participantAllergens != null}"
-                             th:text="'Алергени: ' + ${i.participantAllergens}">Алергени</div>
-                        <div class="small text-muted" th:if="${i.participantWishes != null}"
-                             th:text="'Побажання: ' + ${i.participantWishes}">Побажання</div>
-                        <span class="badge text-bg-danger" th:if="${!#lists.isEmpty(i.allergenConflicts)}"
-                              th:text="'⚠ ' + ${#strings.listJoin(i.allergenConflicts, ', ')}">⚠</span>
+    <!-- Мої позиції -->
+    <h2 class="h4 mb-3">Мої позиції</h2>
+    <div class="card mb-3" th:if="${#lists.isEmpty(myItems)}">
+        <div class="card-body text-muted">Ви ще нічого не обрали. Відкрийте меню й додайте страви.</div>
+    </div>
+
+    <div class="card mb-3" th:each="i : ${myItems}">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="thumb">
+                    <img th:if="${i.dish.imageUrl != null}" th:src="@{${i.dish.imageUrl}}"
+                         th:alt="${i.dish.name}" onerror="this.remove()">
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">
+                        <span th:text="${i.dish.name}">Страва</span> × <span th:text="${i.quantity}">1</span>
                     </div>
-                    <div class="text-end">
-                        <div th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)} + ' грн'">0 грн</div>
-                        <form th:if="${group.open}"
-                              th:action="@{/join/{code}/items/{id}/remove(code=${group.roomCode},id=${i.id})}"
-                              method="post" class="m-0">
-                            <button type="submit" class="btn btn-sm btn-link text-danger p-0">Видалити</button>
-                        </form>
+                    <div class="small text-muted" th:if="${i.participantWishes != null}"
+                         th:text="'Побажання: ' + ${i.participantWishes}">Побажання</div>
+                    <div class="dish-warn d-inline-block mt-1" th:if="${!#lists.isEmpty(i.allergenConflicts)}">
+                        ⚠ Містить ваш алерген: <span th:text="${#strings.listJoin(i.allergenConflicts, ', ')}">Лактоза</span>
                     </div>
-                </li>
-            </ul>
+                </div>
+                <div class="fw-semibold" th:text="${#numbers.formatDecimal(i.lineTotal, 1, 2)} + ' грн'">0 грн</div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-start mt-3" th:if="${group.open}">
+                <form th:action="@{/join/{code}/items/{id}/update(code=${group.roomCode},id=${i.id})}"
+                      method="post" class="d-flex flex-wrap gap-2 flex-grow-1 m-0">
+                    <input type="number" name="quantity" min="1" max="20" th:value="${i.quantity}"
+                           class="form-control" style="width: 96px" aria-label="Кількість">
+                    <input type="text" name="wishes" maxlength="255" th:value="${i.participantWishes}"
+                           class="form-control flex-grow-1" style="min-width: 200px"
+                           placeholder="Побажання, наприклад: без цибулі" aria-label="Побажання">
+                    <button type="submit" class="btn btn-outline-secondary">Зберегти</button>
+                </form>
+                <form th:action="@{/join/{code}/items/{id}/remove(code=${group.roomCode},id=${i.id})}"
+                      method="post" class="m-0">
+                    <button type="submit" class="btn btn-outline-danger">Видалити</button>
+                </form>
+            </div>
         </div>
+    </div>
+
+    <div class="d-flex justify-content-between fs-5 fw-semibold mt-3" th:unless="${#lists.isEmpty(myItems)}">
+        <span>Мій вибір, грн</span>
+        <span th:text="${#numbers.formatDecimal(myTotal, 1, 2)}">0.00</span>
     </div>
 </section>
 </body>

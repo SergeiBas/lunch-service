@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,6 +27,7 @@ public class GroupOrderService {
 
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 6;
+    private static final int MAX_QUANTITY = 20;
 
     private final SecureRandom random = new SecureRandom();
 
@@ -132,7 +134,7 @@ public class GroupOrderService {
         return orderRepository.findByGroupOrderId(group.getId()).orElseThrow();
     }
 
-    /** Додає позицію. Повертає список алергенів учасника, які містить страва (може бути порожнім). */
+    /** Додає позицію (однакові позиції учасника об'єднуються). Повертає алергени учасника, що є в стравах. */
     @Transactional
     public List<String> addItem(String code, ParticipantItemForm form) {
         GroupOrder group = getRoomByCode(code);
@@ -150,22 +152,63 @@ public class GroupOrderService {
                 ? List.of() : allergenRepository.findAllById(form.getAllergenIds());
         String allergenText = allergens.stream()
                 .map(Allergen::getName).sorted().collect(Collectors.joining(", "));
+        String name = form.getParticipantName().trim();
+        String wishes = blankToNull(form.getWishes());
 
-        OrderItem item = new OrderItem();
-        item.setOrder(order);
-        item.setDish(dish);
-        item.setQuantity(form.getQuantity());
-        item.setUnitPrice(dish.getPrice()); // ціна фіксується на момент додавання
-        item.setParticipantName(form.getParticipantName().trim());
-        item.setParticipantAllergens(allergenText.isEmpty() ? null : allergenText);
-        item.setParticipantWishes(form.getWishes() == null || form.getWishes().isBlank()
-                ? null : form.getWishes().trim());
+        OrderItem item = order.getItems().stream()
+                .filter(i -> i.getDish().getId().equals(dish.getId())
+                        && i.getParticipantName() != null
+                        && i.getParticipantName().equalsIgnoreCase(name)
+                        && Objects.equals(i.getParticipantWishes(), wishes))
+                .findFirst().orElse(null);
 
-        order.getItems().add(item);
+        if (item != null) {
+            item.setQuantity(Math.min(MAX_QUANTITY, item.getQuantity() + form.getQuantity()));
+            item.setParticipantAllergens(allergenText.isEmpty() ? null : allergenText);
+        } else {
+            item = new OrderItem();
+            item.setOrder(order);
+            item.setDish(dish);
+            item.setQuantity(Math.min(MAX_QUANTITY, form.getQuantity()));
+            item.setUnitPrice(dish.getPrice()); // ціна фіксується на момент додавання
+            item.setParticipantName(name);
+            item.setParticipantAllergens(allergenText.isEmpty() ? null : allergenText);
+            item.setParticipantWishes(wishes);
+            order.getItems().add(item);
+        }
+
         recalculate(order);
         orderRepository.save(order);
-
         return item.getAllergenConflicts();
+    }
+
+    /** Змінює кількість і побажання власної позиції. Кількість 0 видаляє позицію. */
+    @Transactional
+    public void updateItem(String code, Long itemId, String participantName, int quantity, String wishes) {
+        GroupOrder group = getRoomByCode(code);
+        if (!group.isOpen()) {
+            throw new RoomClosedException();
+        }
+        Order order = getOrder(group);
+        OrderItem item = order.getItems().stream()
+                .filter(i -> itemId.equals(i.getId()) && i.getParticipantName() != null
+                        && i.getParticipantName().equalsIgnoreCase(participantName))
+                .findFirst().orElse(null);
+        if (item == null) {
+            return;
+        }
+        if (quantity <= 0) {
+            order.getItems().remove(item);
+        } else {
+            item.setQuantity(Math.min(quantity, MAX_QUANTITY));
+            item.setParticipantWishes(blankToNull(wishes));
+        }
+        recalculate(order);
+        orderRepository.save(order);
+    }
+
+    private String blankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 
     /** Учасник може видалити лише свої позиції, поки збір відкритий. */

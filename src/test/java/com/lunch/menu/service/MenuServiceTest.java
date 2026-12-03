@@ -248,4 +248,19 @@ class MenuServiceTest {
         when(userRepository.findByEmail("anna@test.com")).thenReturn(Optional.of(new User()));
         assertThat(menuService.getAllergenConflicts(List.of(borscht), "anna@test.com")).isEmpty();
     }
+
+    @Test
+    void getAllergenConflictsFor_usesGivenAllergenIdsInsteadOfProfile() {
+        Map<Long, List<String>> result = menuService.getAllergenConflictsFor(
+                List.of(borscht, broth, greek), List.of(2L)); // глютен
+
+        assertThat(result).containsOnlyKeys(2L);
+        assertThat(result.get(2L)).containsExactly("Gluten");
+    }
+
+    @Test
+    void getAllergenConflictsFor_isEmptyWithoutAllergenIds() {
+        assertThat(menuService.getAllergenConflictsFor(List.of(borscht), List.of())).isEmpty();
+        assertThat(menuService.getAllergenConflictsFor(List.of(borscht), null)).isEmpty();
+    }
 }

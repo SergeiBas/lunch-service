@@ -36,6 +36,8 @@ public class MenuController {
         model.addAttribute("dietLabels", menuService.getDietLabels());
         model.addAttribute("favoriteIds", loggedIn ? menuService.getFavoriteIds(email) : Set.of());
         model.addAttribute("conflicts", menuService.getAllergenConflicts(dishes, email));
+        model.addAttribute("roomMode", false);
+        model.addAttribute("filterAction", "/menu");
         return "menu/menu";
     }
 }

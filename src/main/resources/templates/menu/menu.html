@@ -6,15 +6,26 @@
 </head>
 <body>
 <section>
-    <h1>Що сьогодні на обід?</h1>
+    <!-- Режим групової кімнати -->
+    <div class="dark-card mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3"
+         th:if="${roomMode}">
+        <div>
+            <div class="small text-uppercase" style="opacity: 0.7; letter-spacing: 0.08em">Групове замовлення</div>
+            <div class="fs-5 fw-semibold" th:text="${group.title}">Назва кімнати</div>
+            <div class="small" style="opacity: 0.8">Ви обираєте як <strong th:text="${participantName}">Ім'я</strong></div>
+        </div>
+        <a class="btn btn-light" th:href="@{/join/{code}(code=${group.roomCode})}">← Повернутися до кімнати</a>
+    </div>
+
+    <h1 th:text="${roomMode} ? 'Оберіть свої страви' : 'Що сьогодні на обід?'">Що сьогодні на обід?</h1>
     <p class="fs-5 text-muted mb-4">Свіже меню щодня. Обирайте своє, про решту подбаємо ми.</p>
 
     <div class="alert alert-success" th:if="${message}" th:text="${message}">Повідомлення</div>
+    <div class="alert alert-warning" th:if="${warning}" th:text="${warning}">Попередження</div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}">Помилка</div>
 
     <!--/*@thymesVar id="filter" type="com.lunch.menu.model.MenuFilter"*/-->
-    <form th:action="@{/menu}" method="get" class="mb-4">
-        <!-- Категорії -->
+    <form th:action="@{${filterAction}}" method="get" class="mb-4">
         <div class="d-flex flex-wrap gap-2 mb-3">
             <th:block>
                 <input type="radio" class="btn-check" name="categoryId" id="cat-all" value=""
@@ -29,7 +40,6 @@
             </th:block>
         </div>
 
-        <!-- Пошук і фільтри -->
         <div class="d-flex flex-wrap align-items-center gap-2">
             <input type="search" name="q" th:value="${filter.q}" class="form-control"
                    style="max-width: 320px" placeholder="Знайти улюблену страву" aria-label="Пошук">
@@ -63,14 +73,14 @@
             <input type="number" name="maxPrice" th:value="${filter.maxPrice}" class="form-control"
                    style="max-width: 120px" min="0" placeholder="Ціна до" aria-label="Ціна до">
 
-            <div class="form-check ms-1" th:if="${currentUser != null}">
+            <div class="form-check ms-1" th:if="${currentUser != null and !roomMode}">
                 <input class="form-check-input" type="checkbox" id="favoritesOnly" name="favoritesOnly"
                        value="true" th:checked="${filter.favoritesOnly}">
                 <label class="form-check-label" for="favoritesOnly">Лише улюблені</label>
             </div>
 
             <button type="submit" class="btn btn-primary">Застосувати</button>
-            <a class="btn btn-outline-secondary" th:href="@{/menu}">Скинути</a>
+            <a class="btn btn-outline-secondary" th:href="@{${filterAction}}">Скинути</a>
             <span class="text-muted ms-auto">Знайдено: <strong th:text="${#lists.size(dishes)}">0</strong></span>
         </div>
     </form>
@@ -79,7 +89,9 @@
 
     <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
         <th:block th:each="d : ${dishes}">
-            <div th:replace="~{fragments/dish :: card(${d}, @{/cart/add/{id}(id=${d.id})}, ${favoriteIds}, ${conflicts})}"></div>
+            <th:block th:with="addUrl=(${roomMode} ? @{/join/{code}/add/{id}(code=${group.roomCode},id=${d.id})} : @{/cart/add/{id}(id=${d.id})})">
+                <div th:replace="~{fragments/dish :: card(${d}, ${addUrl}, ${favoriteIds}, ${conflicts})}"></div>
+            </th:block>
         </th:block>
     </div>
 
@@ -112,13 +124,21 @@
 
                         <form id="dm-form" method="post" th:action="@{/cart/add/0}" class="mt-auto pt-3">
                             <input type="hidden" name="quantity" id="dm-qty" value="1">
+
+                            <div class="mb-3" th:if="${roomMode}">
+                                <label class="form-label small" for="dm-wishes">Побажання (необов'язково)</label>
+                                <input type="text" id="dm-wishes" name="wishes" maxlength="255" class="form-control"
+                                       placeholder="Наприклад: без цибулі">
+                            </div>
+
                             <div class="d-flex align-items-center gap-3">
                                 <div class="qty">
                                     <button type="button" id="dm-minus" aria-label="Менше">−</button>
                                     <span id="dm-qty-label">1</span>
                                     <button type="button" id="dm-plus" aria-label="Більше">+</button>
                                 </div>
-                                <button type="submit" id="dm-submit" class="btn btn-primary flex-grow-1">Додати до кошика</button>
+                                <button type="submit" id="dm-submit" class="btn btn-primary flex-grow-1"
+                                        th:data-label="${roomMode} ? 'Додати до групи' : 'Додати до кошика'">Додати</button>
                             </div>
                         </form>
                     </div>

@@ -15,9 +15,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function refresh() {
+        var submit = el('dm-submit');
         el('dm-qty').value = qty;
         el('dm-qty-label').textContent = qty;
-        el('dm-submit').textContent = 'Додати до кошика · ' + money(price * qty) + ' грн';
+        submit.textContent = (submit.getAttribute('data-label') || 'Додати') + ' · ' + money(price * qty) + ' грн';
     }
 
     modal.addEventListener('show.bs.modal', function (event) {
@@ -34,6 +35,11 @@ document.addEventListener('DOMContentLoaded', function () {
         el('dm-desc').textContent = d.description || '';
         el('dm-comp').textContent = d.composition || '—';
         el('dm-form').action = d.addAction;
+
+        var wishes = el('dm-wishes');
+        if (wishes) {
+            wishes.value = '';
+        }
 
         var img = el('dm-img');
         if (d.image) {

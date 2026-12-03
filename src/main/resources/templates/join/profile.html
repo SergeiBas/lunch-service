@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Приєднатися до групи — ОбідСервіс</title>
+</head>
+<body>
+<section>
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="small text-uppercase fw-semibold" style="color: var(--ol-primary); letter-spacing: 0.08em">
+                Групове замовлення
+            </div>
+            <h1 class="mt-1" th:text="${group.title}">Назва кімнати</h1>
+            <p class="text-muted">Код кімнати: <code th:text="${group.roomCode}">ABC123</code></p>
+
+            <div class="alert alert-secondary" th:unless="${group.open}">
+                Збір замовлень у цій кімнаті закрито.
+            </div>
+
+            <!--/*@thymesVar id="form" type="com.lunch.order.model.ParticipantProfileForm"*/-->
+            <form th:action="@{/join/{code}/profile(code=${group.roomCode})}" th:object="${form}"
+                  method="post" class="card" novalidate>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="name">Ваше ім'я</label>
+                        <input type="text" id="name" th:field="*{name}" class="form-control"
+                               th:readonly="${nameLocked}"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                        <div class="form-text" th:if="${nameLocked}">
+                            Ім'я не змінюється, щоб ваші позиції лишились за вами.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label d-block">Мої алергени</label>
+                        <div class="form-check form-check-inline" th:each="a : ${allergens}">
+                            <input class="form-check-input" type="checkbox"
+                                   th:field="*{allergenIds}" th:value="${a.id}">
+                            <label class="form-check-label"
+                                   th:for="${#ids.prev('allergenIds')}" th:text="${a.name}">Алерген</label>
+                        </div>
+                        <div class="form-text">
+                            Вкажіть один раз: у меню ми підсвітимо страви, які вам не підходять.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Продовжити →</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+</body>
+</html>

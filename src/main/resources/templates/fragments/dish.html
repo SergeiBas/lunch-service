@@ -21,7 +21,7 @@
                   th:text="${d.dietLabelList[0]}">мітка</span>
         </div>
 
-        <form class="dish-fav" th:if="${currentUser != null}"
+        <form class="dish-fav" th:if="${currentUser != null and !roomMode}"
               th:action="@{/favorites/{id}/toggle(id=${d.id})}" method="post">
             <button type="submit"
                     th:title="${favoriteIds.contains(d.id)} ? 'Прибрати з улюблених' : 'Додати в улюблені'"
@@ -41,7 +41,8 @@
                 <span class="dish-price"><span th:text="${#numbers.formatDecimal(d.price, 1, 0)}">95</span> грн</span>
                 <form th:action="${addAction}" method="post" class="m-0">
                     <input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="btn btn-add">+ Додати</button>
+                    <button type="submit" class="btn btn-add"
+                            th:text="${roomMode} ? '+ До групи' : '+ Додати'">+ Додати</button>
                 </form>
             </div>
         </div>
